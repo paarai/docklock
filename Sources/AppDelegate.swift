@@ -1,0 +1,532 @@
+import AppKit
+import Carbon.HIToolbox
+import ServiceManagement
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    static let openMenuNotification = Notification.Name("OpenDockLockMenu")
+    static var shared: AppDelegate?
+    private var statusItem: NSStatusItem?
+    private var engine: TapEngine { TapEngine.shared }
+    private var monitorTimer: Timer?
+    private let keepAwake = KeepAwake()
+    private var keepAwakeSuspended = false
+    private var lastPrefs: DockPrefs?
+    private var lastScreens: [ScreenInfo] = []
+    private var lastDockScreenID: CGDirectDisplayID?
+    private var lastAXOK = false
+    private var wrongSince: Date?
+    private var lastRelocate = Date.distantPast
+
+    // MARK: 生命周期
+
+    func applicationDidFinishLaunching(_ note: Notification) {
+        AppDelegate.shared = self
+        // 单实例保护:已有同 bundle 实例运行时自动退出
+        // (防 Xcode 运行实例与 /Applications 安装实例叠加,双 tap 互相干扰)
+        let mine = ProcessInfo.processInfo.processIdentifier
+        let others = NSRunningApplication.runningApplications(withBundleIdentifier: "com.docklock.app")
+            .filter { $0.processIdentifier != mine }
+        if !others.isEmpty {
+            FileHandle.standardError.write("[DockLock] 已有实例运行(\(others.map { String($0.processIdentifier) }.joined(separator: ","))), 本实例退出\n".data(using: .utf8)!)
+            exit(0)
+        }
+        registerHotkeys()
+        NotificationCenter.default.addObserver(self, selector: #selector(openMenu),
+                                               name: AppDelegate.openMenuNotification, object: nil)
+        UserDefaults.standard.register(defaults: [
+            "tapEnabled": true,
+            "autoRelocate": true,
+            "preventAutoLock": false,
+        ])
+        makeStatusItem()
+        // 边缘钳制依赖辅助功能权限;未授权时主动引导一次(仅首次)
+        if !TapEngine.accessibilityGranted(prompt: false) {
+            _ = TapEngine.accessibilityGranted(prompt: true)
+        }
+        apply(force: true)
+        monitorTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.poll() }
+        NotificationCenter.default.addObserver(self, selector: #selector(screensChanged),
+                                               name: NSApplication.didChangeScreenParametersNotification,
+                                               object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(screensChanged),
+                                                          name: NSWorkspace.sessionDidBecomeActiveNotification,
+                                                          object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(screensChanged),
+                                                          name: NSWorkspace.didWakeNotification,
+                                                          object: nil)
+        let workspace = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.sessionDidResignActiveNotification,
+                     NSWorkspace.willSleepNotification,
+                     NSWorkspace.screensDidSleepNotification] {
+            workspace.addObserver(self, selector: #selector(suspendKeepAwake), name: name, object: nil)
+        }
+        for name in [NSWorkspace.sessionDidBecomeActiveNotification,
+                     NSWorkspace.didWakeNotification,
+                     NSWorkspace.screensDidWakeNotification] {
+            workspace.addObserver(self, selector: #selector(resumeKeepAwake), name: name, object: nil)
+        }
+        // macOS 锁屏通知未公开;同时以每次活动声明前的会话检查兜底。
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(suspendKeepAwake),
+            name: Notification.Name("com.apple.screenIsLocked"), object: nil)
+        DistributedNotificationCenter.default().addObserver(
+            self, selector: #selector(resumeKeepAwake),
+            name: Notification.Name("com.apple.screenIsUnlocked"), object: nil)
+        keepAwake.shouldDeclareActivity = { [weak self] in
+            guard let self else { return false }
+            return !self.keepAwakeSuspended && self.currentSessionActive
+        }
+        // 若从非活跃会话启动,等用户回来再声明活动。
+        keepAwakeSuspended = !currentSessionActive
+        syncKeepAwake()
+    }
+
+    func applicationWillTerminate(_ note: Notification) {
+        monitorTimer?.invalidate()
+        keepAwake.stop()
+        engine.stop()
+    }
+
+    private var currentSessionActive: Bool {
+        guard let session = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
+        return (session[kCGSessionOnConsoleKey as String] as? Bool) == true
+            && (session["CGSSessionScreenIsLocked"] as? Bool) != true
+    }
+
+    @objc private func suspendKeepAwake() {
+        keepAwakeSuspended = true
+        keepAwake.stop()
+    }
+
+    @objc private func resumeKeepAwake() {
+        guard currentSessionActive else { return }
+        keepAwakeSuspended = false
+        syncKeepAwake()
+    }
+
+    private func syncKeepAwake(showError: Bool = false) {
+        if !currentSessionActive { keepAwakeSuspended = true }
+        guard UserDefaults.standard.bool(forKey: "preventAutoLock"), !keepAwakeSuspended else {
+            keepAwake.stop()
+            return
+        }
+        let result = keepAwake.start()
+        if result != 0 {
+            FileHandle.standardError.write("[DockLock] 开启防自动锁屏失败: \(result)\n".data(using: .utf8)!)
+            if showError {
+                let alert = NSAlert()
+                alert.messageText = "无法开启防自动锁屏"
+                alert.informativeText = "系统拒绝了保持唤醒请求(错误码 \(result))。请稍后重试。"
+                alert.runModal()
+            }
+        }
+    }
+
+    @objc private func toggleKeepAwake() {
+        if !UserDefaults.standard.bool(forKey: "preventAutoLock"), keepAwake.isActive {
+            keepAwake.stop() // 上次释放失败时,点击菜单重试关闭。
+            return
+        }
+        let enabled = !UserDefaults.standard.bool(forKey: "preventAutoLock")
+        UserDefaults.standard.set(enabled, forKey: "preventAutoLock")
+        syncKeepAwake(showError: true)
+        if enabled && !keepAwakeSuspended && !keepAwake.isActive {
+            UserDefaults.standard.set(false, forKey: "preventAutoLock")
+        }
+    }
+
+    @objc private func screensChanged() { DispatchQueue.main.async { self.apply(force: true) } }
+
+    // MARK: 全局快捷键 ⌃⌥⌘D 打开菜单
+
+    private var hotkeyRef: EventHotKeyRef?
+
+    /// ⌃⌥⌘D 打开菜单。
+    /// 注意:macOS 27 的 RegisterEventHotKey 要求 outRef 非 nil,否则返回 paramErr(-50)。
+    private func registerHotkeys() {
+        var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, event, _ -> OSStatus in
+            var id = EventHotKeyID()
+            GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID),
+                              nil, MemoryLayout<EventHotKeyID>.size, nil, &id)
+            switch id.id {
+            case 1: NotificationCenter.default.post(name: AppDelegate.openMenuNotification, object: nil)
+            default: break
+            }
+            return noErr
+        }, 1, &eventType, nil, nil)
+        let mods = UInt32(cmdKey | optionKey | controlKey)
+        let st1 = RegisterEventHotKey(UInt32(kVK_ANSI_D), mods,
+                                      EventHotKeyID(signature: OSType(0x444C_4B4B), id: 1),
+                                      GetApplicationEventTarget(), 0, &hotkeyRef)
+        FileHandle.standardError.write("[DockLock] hotkey registered D=\(st1)\n".data(using: .utf8)!)
+    }
+
+    @objc private func openMenu() {
+        statusItem?.button?.performClick(nil)
+    }
+
+    // MARK: 状态项与菜单
+
+    private func makeStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        if let button = item.button {
+            if let img = NSImage(systemSymbolName: "dock.rectangle", accessibilityDescription: "DockLock") {
+                button.image = img
+            } else {
+                button.title = "DL"
+            }
+        }
+        let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+        statusItem = item
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) { rebuild(menu: menu) }
+
+    /// 自动归位可行性:锁定屏为主屏时,Dock 重启后必然落回主屏(免鼠标归位)
+    var autoRelocateAvailable: Bool { lockedScreen?.isMain == true }
+
+    /// 系统级锁定总闸自动管理(2026-11-28 简化:机制跟随锁定目标,用户不感知):
+    /// 主屏目标 → 总闸开启(零权限,重启落主屏即锁定);副屏目标 → 总闸关闭(由边缘钳制保护)。
+    /// 仅在状态变化时写键(总闸只在 Dock 进程启动时读取,prefchanged 热重载实测无效)。
+    private func syncSystemLockWithTarget() {
+        let targetIsMain = lockedScreen?.isMain ?? true
+        if targetIsMain && !DockSwitchGuard.isLocked() {
+            DockSwitchGuard.setLocked(true)
+        } else if !targetIsMain && DockSwitchGuard.isLocked() {
+            DockSwitchGuard.setLocked(false)
+        }
+    }
+
+    var lockedScreen: ScreenInfo? {
+        let screens = Screens.all()
+        let savedKey = UserDefaults.standard.string(forKey: "lockScreenKey") ?? ""
+        if let s = screens.first(where: { $0.key == savedKey }) { return s }
+        if let d = DockState.display(on: screens) { return d }
+        return Screens.primary()
+    }
+
+    private func poll() {
+        let screens = Screens.all()
+        let prefs = DockState.prefs()
+        let dockScreen = DockState.display(on: screens)
+        // 辅助功能授权从无到有时自动武装(TCC 授权传播可能有延迟)
+        let axOK = TapEngine.accessibilityGranted(prompt: false)
+        if axOK && !lastAXOK {
+            apply(force: true)
+        }
+        lastAXOK = axOK
+        if prefs != lastPrefs || screens != lastScreens {
+            apply(force: false)
+            return
+        }
+        // Dock 状态角标:跳到非锁定屏时提示
+        var wrong = false
+        if let locked = lockedScreen, let dock = dockScreen {
+            wrong = dock.id != locked.id
+            statusItem?.button?.title = wrong ? " ⚠️" : ""
+        }
+        // 自动归位:锁定屏=主屏时,Dock 落错屏持续 3s → 重启 Dock 归位(免鼠标,
+        // 实测:Dock 进程重启后必然落回主屏)。带防抖与频次限制,避免循环重启。
+        if wrong, autoRelocateEnabled, lockedScreen?.isMain == true {
+            if wrongSince == nil { wrongSince = Date() }
+            if Date().timeIntervalSince(wrongSince!) > 3, Date().timeIntervalSince(lastRelocate) > 30 {
+                lastRelocate = Date()
+                wrongSince = nil
+                restartDockToRelocate()
+            }
+        } else if !wrong {
+            wrongSince = nil
+        }
+        lastDockScreenID = dockScreen?.id
+        _ = lastDockScreenID
+    }
+
+    /// 重启 Dock 使其归位主屏(免鼠标;Dock 进程重启后必落主屏,实测确认)。
+    private func restartDockToRelocate() {
+        let t = Process()
+        t.launchPath = "/usr/bin/killall"
+        t.arguments = ["Dock"]
+        t.launch()
+        t.waitUntilExit()
+        FileHandle.standardError.write("[DockLock] Dock 落错屏, 已自动重启归位\n".data(using: .utf8)!)
+    }
+
+    /// 自动归位开关(锁定屏=主屏时可用;副屏锁定时 Dock 无法免鼠标归位,不启用)
+    var autoRelocateEnabled: Bool {
+        UserDefaults.standard.object(forKey: "autoRelocate") == nil
+            ? true
+            : UserDefaults.standard.bool(forKey: "autoRelocate")
+    }
+
+    func apply(force: Bool) {
+        lastPrefs = DockState.prefs()
+        lastScreens = Screens.all()
+        let prefs = lastPrefs!
+        let screens = lastScreens
+        let locked = lockedScreen
+        // 锁定机制全自动(用户只选目标屏):总闸跟随锁定目标自动开关
+        syncSystemLockWithTarget()
+        // 钳制带 24px:实测距边 17px 停留不触发、贴边 0.3s 即触发,取 24px 留足余量。
+        // 不再受 tapEnabled 开关门控(2026-11-28:该键曾被 cfprefsd 缓存回写冲成 false,
+        // 导致钳制静默失效、用户「无法锁定」——钳制是核心保护,辅助功能在即武装)
+        if TapEngine.accessibilityGranted(prompt: false) {
+            engine.start(screens: screens, locked: locked, orientation: prefs.orientation, clampPx: 24)
+        } else {
+            engine.stop()
+        }
+        updateStatusIcon()
+    }
+
+    private func updateStatusIcon() {
+        guard let button = statusItem?.button else { return }
+        if let img = NSImage(systemSymbolName: "dock.rectangle", accessibilityDescription: "DockLock") {
+            if button.image != img { button.image = img; button.title = "" }
+        }
+    }
+
+    private func rebuild(menu: NSMenu) {
+        menu.removeAllItems()
+        let screens = Screens.all()
+        let dockScreen = DockState.display(on: screens)
+        let locked = lockedScreen
+
+        let title = NSMenuItem(title: "Dock 当前在「\(dockScreen?.name ?? "?")」\(DockSwitchGuard.isLocked() ? " · 已系统级锁定" : "")",
+                               action: nil, keyEquivalent: "")
+        title.isEnabled = false
+        menu.addItem(title)
+
+        if screens.count < 2 {
+            let hint = NSMenuItem(title: "仅一块显示器,无需锁定", action: nil, keyEquivalent: "")
+            hint.isEnabled = false
+            menu.addItem(hint)
+        } else {
+            let lockMenu = NSMenu()
+            for s in screens {
+                let it = NSMenuItem(title: s.name + (s.isMain ? " (主屏)" : ""),
+                                    action: #selector(pickScreen(_:)), keyEquivalent: "")
+                it.target = self
+                it.representedObject = s.key
+                it.state = (s.id == locked?.id) ? .on : .off
+                lockMenu.addItem(it)
+            }
+            let lockItem = NSMenuItem(title: "锁定到", action: nil, keyEquivalent: "")
+            lockItem.submenu = lockMenu
+            menu.addItem(lockItem)
+        }
+
+        menu.addItem(.separator())
+        let preventAutoLock = UserDefaults.standard.bool(forKey: "preventAutoLock")
+        let closeFailed = !preventAutoLock && keepAwake.isActive
+        let awakeState = closeFailed ? " (关闭失败,点击重试)"
+            : (preventAutoLock && !keepAwake.isActive
+               ? (keepAwakeSuspended ? " (已暂停)" : " (未生效)") : "")
+        let awake = NSMenuItem(title: "防止自动锁屏" + awakeState,
+                               action: #selector(toggleKeepAwake), keyEquivalent: "")
+        awake.target = self
+        awake.state = closeFailed ? .mixed : (preventAutoLock ? .on : .off)
+        awake.toolTip = "保持屏幕唤醒并防止空闲屏保;关闭或退出后恢复。手动锁屏、合盖和安全策略不受影响。"
+        menu.addItem(awake)
+
+        let login = NSMenuItem(title: "开机自启", action: #selector(toggleLogin), keyEquivalent: "")
+        login.target = self
+        login.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
+        menu.addItem(login)
+
+        menu.addItem(.separator())
+        let about = NSMenuItem(title: "关于 DockLock…", action: #selector(showAbout), keyEquivalent: "")
+        about.target = self
+        menu.addItem(about)
+
+        menu.addItem(.separator())
+        let quit = NSMenuItem(title: "退出 DockLock", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(quit)
+    }
+
+    /// 「关于」对话框:版本 + 锁定机制一句话说明。
+    @objc private func showAbout() {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        let a = NSAlert()
+        a.messageText = "DockLock v\(v)"
+        a.informativeText = "把 Dock 锁定在指定显示器,不跟随鼠标跳屏。\n\n锁定机制全自动:主屏锁定用零权限系统总闸,副屏锁定用边缘钳制,无需任何配置。\n\n可在菜单开启「防止自动锁屏」,保持屏幕唤醒;关闭或退出即恢复。手动锁屏、合盖休眠和安全策略仍然有效。"
+        a.addButton(withTitle: "好")
+        a.addButton(withTitle: "打开说明")
+        if a.runModal() == .alertSecondButtonReturn { openHelp() }
+    }
+
+    // MARK: 动作
+
+    @objc private func pickScreen(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String else { return }
+        switchLockTarget(to: key)
+    }
+
+    /// 锁定目标切换(用户唯一操作入口)。锁定机制全自动,用户不感知:
+    /// 主屏目标 → 系统级总闸自动开启(零权限),Dock 重启即落主屏 = 锁定完成;
+    /// 副屏目标 → 总闸自动关闭(总闸只能固定主屏),由边缘钳制保护,挪屏优先合成 sweep,
+    ///            失败则引导用户用真实鼠标贴目标屏底边(新版 macOS 限制合成输入召唤 Dock)。
+    func switchLockTarget(to key: String) {
+        let wasLocked = DockSwitchGuard.isLocked()
+        let originalCursor = CGEvent(source: nil)?.location ?? .zero
+        UserDefaults.standard.set(key, forKey: "lockScreenKey")
+        apply(force: true)   // 自动管理总闸键 + 重新武装钳制
+        guard let target = lockedScreen,
+              let dock = DockState.display(on: Screens.all()) else { return }
+        guard dock.id != target.id else { return }   // 已在目标屏,无需挪动
+
+        if target.isMain {
+            // 副屏→主屏:运行中 Dock 通常仍有跟随权(总闸只在主屏锁定态加载)——
+            // 先注入挪回主屏(零重启零闪动),总闸写盘于下次 Dock 启动生效,期间钳制保护。
+            // 仅当总闸已锁定运行中 Dock(主屏锁定态内 Dock 意外落副屏)才需重启归位。
+            if wasLocked {
+                DockSwitchGuard.setLocked(true)
+                restartDockToRelocate()
+                apply(force: true)
+                return
+            }
+            DockSwitchGuard.setLocked(true)   // 写盘,下次 Dock 启动生效
+            apply(force: true)
+            moveDockToTarget(target, waitForRestart: false, originalCursor: originalCursor)
+            return
+        }
+        // 副屏目标:总闸必须关闭;若主屏锁定态切过来,运行中 Dock 不理睬挪屏——重启恢复跟随(唯一闪动点)
+        var waitForRestart = false
+        if wasLocked || DockSwitchGuard.isLocked() {
+            DockSwitchGuard.setLocked(false)
+            restartDockToRelocate()
+            waitForRestart = true
+        }
+        moveDockToTarget(target, waitForRestart: waitForRestart, originalCursor: originalCursor)
+    }
+
+    // MARK: 光标无感化(NSCursor 状态在光标跨屏时会被系统重置——双机制叠加+注入中补隐)
+
+    private var stealthActive = false
+
+    private func hideCursorEverywhere() {
+        NSCursor.hide()
+        for s in NSScreen.screens {
+            if let n = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
+                CGDisplayHideCursor(CGDirectDisplayID(n.uint32Value))
+            }
+        }
+    }
+
+    private func showCursorEverywhere() {
+        NSCursor.unhide()
+        for s in NSScreen.screens {
+            if let n = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
+                CGDisplayShowCursor(CGDirectDisplayID(n.uint32Value))
+            }
+        }
+    }
+
+    /// 挪 Dock 到目标屏:IOHIDPostEvent 硬件注入为主,合成 sweep 兜底,失败引导真实鼠标。
+    /// 光标无感化:双机制隐藏 + 注入中补隐(跨屏重置防御) + 完成后主线程 warp 原位还原。
+    private func moveDockToTarget(_ target: ScreenInfo, waitForRestart: Bool, originalCursor: CGPoint) {
+        guard TapEngine.accessibilityGranted(prompt: false) else {
+            let alert = NSAlert()
+            alert.messageText = "把 Dock 挪到「\(target.name)」"
+            alert.informativeText = "需要「辅助功能」权限才能自动挪动 Dock。\n授权后重新选择一次锁定屏即可;也可手动把鼠标贴住目标屏底部停留 2 秒。"
+            alert.addButton(withTitle: "打开辅助功能设置")
+            alert.addButton(withTitle: "好")
+            if alert.runModal() == .alertFirstButtonReturn,
+               let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                NSWorkspace.shared.open(url)
+            }
+            return
+        }
+        let wasRunning = TapEngine.shared.isRunning
+        TapEngine.shared.stop()
+        DispatchQueue.global().async {
+            if waitForRestart { Self.waitForDockReady(timeout: 2.5) }   // 新 Dock 就绪即注入,不固定死等
+            DispatchQueue.main.async {
+                self.stealthActive = true
+                self.hideCursorEverywhere()
+                // 注入中每 0.35s 补隐(光标跨屏/事件流可能重置可见性;stealthActive 防止晚到的补隐盖掉还原)
+                for delay in [0.35, 0.7, 1.05, 1.4] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        if self.stealthActive { self.hideCursorEverywhere() }
+                    }
+                }
+            }
+            usleep(150_000)                                             // 等 hide 生效
+            // 主路径:IOHIDPostEvent 硬件级注入(短压+结果验证,未成自动补一轮)
+            var moved = HIDEventPoster.moveDockToEdge(of: target, orientation: DockState.prefs().orientation)
+            if !moved {
+                // 兜底:合成 sweep(旧路径,新版 macOS 大概率无效,保留防退化)
+                AppDelegate.sweep(to: CGPoint(x: target.cgBounds.midX, y: target.cgBounds.maxY - 2))
+                moved = DockState.display(on: Screens.all())?.id == target.id
+            }
+            DispatchQueue.main.async {
+                self.stealthActive = false
+                CGWarpMouseCursorPosition(originalCursor)               // 光标原位还原(主线程,不产生事件)
+                self.showCursorEverywhere()
+                if wasRunning { self.apply(force: true) }               // 恢复钳制
+                if !moved {
+                    let a = NSAlert()
+                    a.messageText = "请手动完成最后一步"
+                    a.informativeText = "把真实鼠标贴住「\(target.name)」最底部停留 2 秒,Dock 会自动过去。\n(新版 macOS 限制了合成鼠标召唤 Dock)"
+                    a.runModal()
+                }
+            }
+        }
+    }
+
+    /// 等待重启后的 Dock 就绪:进程存活 + layer-20 窗口可读即视为就绪,再给 250ms 稳定。
+    /// 注意:不以「pid 更换」为判据——killall 与重拉之间采样时机不定,若新 Dock 已起
+    /// 则 pid 比较恒假,会白等满超时(2026-11-28 自查发现的时序缺陷,已修)。
+    private static func waitForDockReady(timeout: Double) {
+        let t0 = Date()
+        while Date().timeIntervalSince(t0) < timeout {
+            usleep(100_000)
+            if DockState.pid() != 0 && DockState.windowFrame() != nil {
+                usleep(250_000)   // 窗口已出,再给首帧一点稳定时间
+                return
+            }
+        }
+    }
+
+    @objc private func toggleLogin() {
+        setLoginItem(SMAppService.mainApp.status != .enabled)
+    }
+
+    func setLoginItem(_ on: Bool) {
+        do {
+            if on {
+                try SMAppService.mainApp.register()
+            } else {
+                try SMAppService.mainApp.unregister()
+            }
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "开机自启设置失败"
+            alert.informativeText = error.localizedDescription
+            alert.runModal()
+        }
+    }
+
+    @objc private func openHelp() {
+        if let url = Bundle.main.url(forResource: "README", withExtension: "md") {
+            NSWorkspace.shared.open(url)
+        } else if let repoReadme = URL(string: "https://docklock.greencat.cc/#faq") {
+            NSWorkspace.shared.open(repoReadme)
+        }
+    }
+
+    static func sweep(to p: CGPoint) {
+        let start = CGEvent(source: nil)?.location ?? p
+        for i in 1...14 {
+            let t = CGFloat(i) / 14.0
+            let q = CGPoint(x: start.x + (p.x - start.x) * t, y: start.y + (p.y - start.y) * t)
+            CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: q, mouseButton: .left)?.post(tap: .cghidEventTap)
+            usleep(30_000)
+        }
+        for _ in 0..<6 {
+            CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
+            usleep(150_000)
+        }
+    }
+}

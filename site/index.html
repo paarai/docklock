@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1812">
+  <title>DockLock — 让 Dock 留在你选择的屏幕</title>
+  <meta name="description" content="DockLock 是轻量 macOS 菜单栏工具：把程序坞固定在指定显示器，支持可开关的保持唤醒。下载已签名并通过 Apple 公证的 v1.2.0 Apple Silicon 版本。">
+  <link rel="canonical" href="https://docklock.greencat.cc/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DockLock — 让 Dock 留在你选择的屏幕">
+  <meta property="og:description" content="专注工作，不再追着程序坞跑。轻量 macOS 多屏工具，现提供已公证的 Apple Silicon 下载。">
+  <meta property="og:url" content="https://docklock.greencat.cc/">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="header wrap">
+  <a class="brand" href="#" aria-label="DockLock 首页"><img src="favicon.svg" width="34" height="34" alt=""><span>DockLock<span class="brand-note">by Greencat</span></span></a>
+  <nav aria-label="主导航"><a href="#features">功能</a><a href="#install">使用</a><a href="#faq">常见问题</a><a href="https://github.com/paarai/docklock">GitHub <span aria-hidden="true">↗</span></a></nav>
+</header>
+<main id="main">
+<section class="hero wrap" aria-labelledby="hero-title">
+  <div class="hero-copy">
+    <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> 为多屏工作而生 · macOS 菜单栏工具</p>
+    <h1 id="hero-title">让 Dock<br>留在<span class="accent">你选择的屏幕。</span></h1>
+    <p class="hero-lead">不用在几个显示器之间找程序坞。选定一个屏幕，剩下的交给 DockLock——小工具，让工作流更安静。</p>
+    <div class="hero-actions"><a class="button primary" href="https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.0.zip"><span aria-hidden="true">↓</span> 下载 DockLock <span class="button-version">v1.2.0</span></a><a class="text-link" href="#install">了解如何使用 <span aria-hidden="true">→</span></a></div>
+    <p class="download-note">Apple Silicon（arm64） · 免费下载 · 站外分发</p>
+    <div class="trust" aria-label="发布验证"><span>✓ Developer ID 签名</span><span>✓ Apple 公证</span><span>✓ Gatekeeper 验证</span></div>
+  </div>
+  <div class="visual" role="img" aria-label="示意：双显示器工作区，Dock 固定在选中的主显示器；此图不是实际应用截图。">
+    <div class="visual-top"><span class="visual-pill">YOUR WORKSPACE</span><span class="visual-status"><i aria-hidden="true"></i> 已锁定到主屏</span></div>
+    <div class="monitors">
+      <div class="monitor secondary"><div class="screen"><div class="fake-window"><div class="window-top"><i></i><i></i><i></i></div><div class="code-line long"></div><div class="code-line"></div><div class="code-line short"></div></div><span class="screen-label">副屏</span></div><div class="stand"></div></div>
+      <div class="monitor selected"><div class="screen"><div class="wallpaper-orb"></div><span class="selected-tag">⌁ 固定在这里</span><div class="dock"><i class="dock-icon blue"></i><i class="dock-icon cream"></i><i class="dock-icon green"></i><i class="dock-icon orange"></i><i class="dock-icon violet"></i></div><span class="screen-label">主屏</span></div><div class="stand"></div></div>
+    </div>
+    <div class="menu-card"><div class="menu-card-title"><img src="favicon.svg" width="22" height="22" alt="">DockLock <span>菜单栏，随时可用</span></div><div class="menu-row"><span>锁定到</span><span class="menu-value">主屏 ✓</span></div><div class="menu-row"><span>防止自动锁屏</span><span class="switch" aria-hidden="true"></span></div></div>
+    <p class="visual-caption">界面示意 · 不打断你的桌面</p>
+  </div>
+</section>
+<section id="features" class="section wrap" aria-labelledby="features-title">
+  <p class="eyebrow">少一点干扰，多一点专注</p><h2 id="features-title">需要的功能，刚刚好。</h2>
+  <div class="feature-grid">
+    <article class="feature"><span class="feature-symbol" aria-hidden="true">▣</span><h3>指定显示器，固定 Dock</h3><p>从菜单栏选择目标屏幕。应用自动管理主屏锁定与副屏边缘保护，无需理解复杂的配置。</p></article>
+    <article class="feature"><span class="feature-symbol" aria-hidden="true">☀</span><h3>需要时，保持屏幕唤醒</h3><p>可开启“防止自动锁屏”，保持屏幕唤醒；不移动鼠标、不修改系统电源设置。关闭或退出后释放请求。</p></article>
+    <article class="feature"><span class="feature-symbol" aria-hidden="true">⌘</span><h3>轻量驻留菜单栏</h3><p>选屏、开关、开机自启，都在一处。保留你的独立空间设置，不必为了 Dock 改变整个多屏工作方式。</p></article>
+  </div>
+</section>
+<section id="install" class="section install-section" aria-labelledby="install-title"><div class="wrap install-layout">
+  <div><p class="eyebrow">几步就可以开始</p><h2 id="install-title">装好，选屏，<br>回到工作。</h2><p class="muted">正式包已完成签名、公证与票据装订。<br>无需关闭 Gatekeeper 或其他系统安全功能。</p><a class="text-link" href="https://github.com/paarai/docklock/releases/tag/v1.2.0">查看版本说明 ↗</a></div>
+  <ol class="steps"><li><span class="step-number">01</span><div><h3>下载并安装</h3><p>解压 ZIP，把 DockLock 拖到 Mac 的“应用程序”文件夹。</p></div></li><li><span class="step-number">02</span><div><h3>在菜单栏选择屏幕</h3><p>运行 DockLock，打开菜单栏图标，选择“锁定到”和目标显示器。</p></div></li><li><span class="step-number">03</span><div><h3>按需要授权与开启功能</h3><p>副屏边缘保护与自动挪屏需要辅助功能权限。可在菜单中开启保持唤醒或开机自启。</p></div></li></ol>
+</div></section>
+<section id="faq" class="section wrap faq-layout" aria-labelledby="faq-title"><div><p class="eyebrow">先了解，再使用</p><h2 id="faq-title">常见问题</h2><p class="muted">清楚的边界，才是可靠的小工具。</p></div><div class="faq-list">
+  <details><summary>支持哪些 Mac 和 macOS 版本？</summary><p>当前正式下载仅包含 Apple Silicon（arm64）版本，不提供 Intel 下载。编译最低目标为 macOS 13.0；这不代表所有 macOS 13+ 版本和硬件都已实测兼容。系统大版本升级后建议重新验证多显示器行为。</p></details>
+  <details><summary>为什么需要辅助功能权限？</summary><p>副屏边缘保护及自动挪动 Dock 需要处理本机鼠标事件。若有提示，请在“系统设置 → 隐私与安全性 → 辅助功能”中授权 DockLock。主屏系统级锁定本身不需要此权限。</p></details>
+  <details><summary>“防止自动锁屏”可以保证电脑永不锁屏吗？</summary><p>不能。此功能用于保持屏幕唤醒，不会解锁已锁定的电脑，也不会绕过手动锁屏、合盖休眠或组织强制安全策略。不同系统的屏保和自动锁屏行为需要实机确认。屏幕常亮会增加耗电，离开电脑时请关闭或手动锁屏。</p></details>
+  <details><summary>固定 Dock 会影响鼠标操作吗？</summary><p>副屏保护会钳制非锁定显示器 Dock 方向边缘附近的鼠标增量，因此该边缘区域的可达范围可能受到影响。拖拽期间不执行钳制。如自动挪屏未成功，应用会引导你把真实鼠标贴住目标屏边缘完成操作。</p></details>
+  <details><summary>这是 Mac App Store 应用吗？</summary><p>不是。DockLock 使用 Developer ID 签名和 Apple 公证进行站外分发。当前完整 Dock 控制实现依赖部分未记载接口，不宣称符合 Mac App Store 的公开 API 和沙盒要求。Apple 公证不保证这些接口的长期稳定性。</p></details>
+  <details id="privacy"><summary>是否会收集我的操作或上传数据？</summary><p>应用设置保存在本机，Dock 锁定所需的输入处理在本机完成。应用没有实现广告、网络分析或遥测；本网页也不包含第三方跟踪脚本。下载由 GitHub 提供，其服务政策独立适用。</p></details>
+</div></section>
+<section class="closing wrap"><div><p class="eyebrow">把注意力留给重要的事</p><h2>你的屏幕。你的 Dock。</h2></div><a class="button primary" href="https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.0.zip">下载 v1.2.0 <span aria-hidden="true">↓</span></a></section>
+</main>
+<footer class="footer wrap"><a class="brand" href="#"><img src="favicon.svg" width="26" height="26" alt=""><span>DockLock</span></a><p>© 2026 Greencat · 为多屏工作而生</p><div><a href="#privacy">隐私说明</a><a href="https://github.com/paarai/docklock">GitHub ↗</a></div></footer>
+</body>
+</html>
