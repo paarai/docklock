@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://docklock.greencat.cc/sitemap.xml
