@@ -34,6 +34,16 @@ if ! $SIGN_ONLY; then
     fi
 fi
 
+# 在构建前验证当前凭据读取方式；不要擅自指定 login 钥匙串，
+# 默认查找与 --keychain 指定文件可能属于不同的存储域。
+if ! $SIGN_ONLY; then
+    if ! xcrun notarytool history "${NOTARY_ARGS[@]}" --output-format json >/dev/null; then
+        echo "无法读取或验证公证凭据，尚未开始构建。请先用相同参数运行 notarytool history。" >&2
+        echo "这不代表密码已过期；检查配置名、用户和保存时的钥匙串选项，不要反复重存。" >&2
+        exit 1
+    fi
+fi
+
 VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/Info.plist")
 if ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
     echo "Invalid release version: expected numeric dotted version" >&2; exit 1

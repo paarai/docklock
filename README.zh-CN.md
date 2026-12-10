@@ -6,7 +6,7 @@
 
 **官网：** https://docklock.greencat.cc
 
-**下载：** [DMG 安装镜像（Apple Silicon）](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.0.dmg) · [ZIP 备用下载](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.0.zip)
+**下载：** [DMG 安装镜像（Apple Silicon）](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.dmg) · [ZIP 备用下载](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.zip)
 
 **English website:** https://docklock.greencat.cc/en/
 
@@ -16,6 +16,7 @@
 - 主屏锁定与副屏边缘保护由应用自动管理。
 - 可选“防止自动锁屏”：保持屏幕唤醒，不移动鼠标；关闭或退出后释放保持唤醒请求。
 - 可选登录时启动。
+- 原生应用的菜单、状态、对话框和帮助支持英文与简体中文。在“语言 / Language”中选择“跟随系统（Follow System）”、English 或 简体中文；偏好保存在本机，立即生效，无需重启。
 
 ## 安装和使用
 
@@ -23,7 +24,7 @@
 2. 从应用程序启动，从菜单栏选择“锁定到”及目标显示器。
 3. 副屏边缘保护及自动挪动 Dock 需要辅助功能权限；如有提示，请在系统设置 → 隐私与安全性 → 辅助功能中授权。
 
-v1.2.0 正式包已完成 Developer ID 签名、Hardened Runtime、Apple 公证和票据装订，解压后的应用已通过 Gatekeeper 验证。无需关闭系统安全功能。
+v1.2.1 正式包已完成 Developer ID 签名、Hardened Runtime、Apple 公证和票据装订，解压后的应用已通过 Gatekeeper 验证。无需关闭系统安全功能。
 
 当前提供 **Apple Silicon（arm64）** 下载。编译最低目标为 macOS 13.0；这不代表所有 macOS 13+ 系统或硬件均已实测兼容。
 

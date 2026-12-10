@@ -115,8 +115,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             FileHandle.standardError.write("[DockLock] 开启防自动锁屏失败: \(result)\n".data(using: .utf8)!)
             if showError {
                 let alert = NSAlert()
-                alert.messageText = "无法开启防自动锁屏"
-                alert.informativeText = "系统拒绝了保持唤醒请求(错误码 \(result))。请稍后重试。"
+                alert.messageText = L10n.text("awake.errorTitle")
+                alert.informativeText = L10n.text("awake.errorBody", result)
+                alert.addButton(withTitle: L10n.text("button.ok"))
                 alert.runModal()
             }
         }
@@ -293,26 +294,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let dockScreen = DockState.display(on: screens)
         let locked = lockedScreen
 
-        let title = NSMenuItem(title: "Dock 当前在「\(dockScreen?.name ?? "?")」\(DockSwitchGuard.isLocked() ? " · 已系统级锁定" : "")",
+        let title = NSMenuItem(title: L10n.text("dock.current", dockScreen?.name ?? "?")
+                               + (DockSwitchGuard.isLocked() ? L10n.text("dock.systemLocked") : ""),
                                action: nil, keyEquivalent: "")
         title.isEnabled = false
         menu.addItem(title)
 
         if screens.count < 2 {
-            let hint = NSMenuItem(title: "仅一块显示器,无需锁定", action: nil, keyEquivalent: "")
+            let hint = NSMenuItem(title: L10n.text("display.single"), action: nil, keyEquivalent: "")
             hint.isEnabled = false
             menu.addItem(hint)
         } else {
             let lockMenu = NSMenu()
             for s in screens {
-                let it = NSMenuItem(title: s.name + (s.isMain ? " (主屏)" : ""),
+                let it = NSMenuItem(title: s.name + (s.isMain ? L10n.text("display.mainSuffix") : ""),
                                     action: #selector(pickScreen(_:)), keyEquivalent: "")
                 it.target = self
                 it.representedObject = s.key
                 it.state = (s.id == locked?.id) ? .on : .off
                 lockMenu.addItem(it)
             }
-            let lockItem = NSMenuItem(title: "锁定到", action: nil, keyEquivalent: "")
+            let lockItem = NSMenuItem(title: L10n.text("menu.lockTo"), action: nil, keyEquivalent: "")
             lockItem.submenu = lockMenu
             menu.addItem(lockItem)
         }
@@ -320,29 +322,55 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         let preventAutoLock = UserDefaults.standard.bool(forKey: "preventAutoLock")
         let closeFailed = !preventAutoLock && keepAwake.isActive
-        let awakeState = closeFailed ? " (关闭失败,点击重试)"
+        let awakeState = closeFailed ? L10n.text("awake.closeFailed")
             : (preventAutoLock && !keepAwake.isActive
-               ? (keepAwakeSuspended ? " (已暂停)" : " (未生效)") : "")
-        let awake = NSMenuItem(title: "防止自动锁屏" + awakeState,
+               ? (keepAwakeSuspended ? L10n.text("awake.paused") : L10n.text("awake.inactive")) : "")
+        let awake = NSMenuItem(title: L10n.text("menu.keepAwake") + awakeState,
                                action: #selector(toggleKeepAwake), keyEquivalent: "")
         awake.target = self
         awake.state = closeFailed ? .mixed : (preventAutoLock ? .on : .off)
-        awake.toolTip = "保持屏幕唤醒并防止空闲屏保;关闭或退出后恢复。手动锁屏、合盖和安全策略不受影响。"
+        awake.toolTip = L10n.text("awake.tooltip")
         menu.addItem(awake)
 
-        let login = NSMenuItem(title: "开机自启", action: #selector(toggleLogin), keyEquivalent: "")
+        let login = NSMenuItem(title: L10n.text("menu.login"), action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
         menu.addItem(login)
 
+        let languageMenu = NSMenu()
+        for language in AppLanguage.allCases {
+            let key: String
+            switch language {
+            case .system: key = "language.system"
+            case .english: key = "language.english"
+            case .simplifiedChinese: key = "language.chinese"
+            }
+            let option = NSMenuItem(title: L10n.text(key), action: #selector(pickLanguage(_:)), keyEquivalent: "")
+            option.target = self
+            option.representedObject = language.rawValue
+            option.state = L10n.language == language ? .on : .off
+            languageMenu.addItem(option)
+        }
+        let languageItem = NSMenuItem(title: L10n.text("menu.language"), action: nil, keyEquivalent: "")
+        languageItem.submenu = languageMenu
+        menu.addItem(languageItem)
+
         menu.addItem(.separator())
-        let about = NSMenuItem(title: "关于 DockLock…", action: #selector(showAbout), keyEquivalent: "")
+        let about = NSMenuItem(title: L10n.text("menu.about"), action: #selector(showAbout), keyEquivalent: "")
         about.target = self
         menu.addItem(about)
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "退出 DockLock", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: L10n.text("menu.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
+    }
+
+    @objc private func pickLanguage(_ sender: NSMenuItem) {
+        guard let value = sender.representedObject as? String,
+              let language = AppLanguage(rawValue: value) else { return }
+        L10n.language = language
+        // 菜单下次打开时由 menuNeedsUpdate 重建；弹窗立即读取新语言。
+        // 不在 AppKit 正在执行子菜单动作时删除菜单项。
     }
 
     /// 「关于」对话框:版本 + 锁定机制一句话说明。
@@ -350,9 +378,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let a = NSAlert()
         a.messageText = "DockLock v\(v)"
-        a.informativeText = "把 Dock 锁定在指定显示器,不跟随鼠标跳屏。\n\n锁定机制全自动:主屏锁定用零权限系统总闸,副屏锁定用边缘钳制,无需任何配置。\n\n可在菜单开启「防止自动锁屏」,保持屏幕唤醒;关闭或退出即恢复。手动锁屏、合盖休眠和安全策略仍然有效。"
-        a.addButton(withTitle: "好")
-        a.addButton(withTitle: "打开说明")
+        a.informativeText = L10n.text("about.body")
+        a.addButton(withTitle: L10n.text("button.ok"))
+        a.addButton(withTitle: L10n.text("button.help"))
         if a.runModal() == .alertSecondButtonReturn { openHelp() }
     }
 
@@ -428,10 +456,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func moveDockToTarget(_ target: ScreenInfo, waitForRestart: Bool, originalCursor: CGPoint) {
         guard TapEngine.accessibilityGranted(prompt: false) else {
             let alert = NSAlert()
-            alert.messageText = "把 Dock 挪到「\(target.name)」"
-            alert.informativeText = "需要「辅助功能」权限才能自动挪动 Dock。\n授权后重新选择一次锁定屏即可;也可手动把鼠标贴住目标屏底部停留 2 秒。"
-            alert.addButton(withTitle: "打开辅助功能设置")
-            alert.addButton(withTitle: "好")
+            alert.messageText = L10n.text("move.title", target.name)
+            alert.informativeText = L10n.text("move.permission")
+            alert.addButton(withTitle: L10n.text("button.accessibility"))
+            alert.addButton(withTitle: L10n.text("button.ok"))
             if alert.runModal() == .alertFirstButtonReturn,
                let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
                 NSWorkspace.shared.open(url)
@@ -467,8 +495,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 if wasRunning { self.apply(force: true) }               // 恢复钳制
                 if !moved {
                     let a = NSAlert()
-                    a.messageText = "请手动完成最后一步"
-                    a.informativeText = "把真实鼠标贴住「\(target.name)」最底部停留 2 秒,Dock 会自动过去。\n(新版 macOS 限制了合成鼠标召唤 Dock)"
+                    a.messageText = L10n.text("move.manualTitle")
+                    a.informativeText = L10n.text("move.manualBody", target.name)
+                    a.addButton(withTitle: L10n.text("button.ok"))
                     a.runModal()
                 }
             }
@@ -502,17 +531,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         } catch {
             let alert = NSAlert()
-            alert.messageText = "开机自启设置失败"
+            alert.messageText = L10n.text("login.errorTitle")
             alert.informativeText = error.localizedDescription
+            alert.addButton(withTitle: L10n.text("button.ok"))
             alert.runModal()
         }
     }
 
     @objc private func openHelp() {
-        if let url = Bundle.main.url(forResource: "README", withExtension: "md") {
+        if let url = L10n.localizedBundle().url(forResource: "README", withExtension: "md")
+            ?? Bundle.main.url(forResource: "README", withExtension: "md") {
             NSWorkspace.shared.open(url)
-        } else if let repoReadme = URL(string: "https://docklock.greencat.cc/#faq") {
-            NSWorkspace.shared.open(repoReadme)
         }
     }
 

@@ -6,7 +6,7 @@
 
 DockLock is a lightweight menu-bar utility for multi-display workspaces and long-running, screen-driven AI agent tasks.
 
-[Website](https://docklock.greencat.cc/en/) · [中文官网](https://docklock.greencat.cc/) · [Download DMG — v1.2.0](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.0.dmg) · [ZIP alternative](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.0.zip)
+[Website](https://docklock.greencat.cc/en/) · [中文官网](https://docklock.greencat.cc/) · [Download DMG — v1.2.1](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.dmg) · [ZIP alternative](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.zip)
 
 ## Features
 
@@ -17,12 +17,12 @@ DockLock is a lightweight menu-bar utility for multi-display workspaces and long
 
 ## Install
 
-1. Download and open **DockLock-1.2.0.dmg**.
+1. Download and open **DockLock-1.2.1.dmg**.
 2. Drag **DockLock.app** onto the **Applications** shortcut, then eject the disk image.
 3. Open DockLock from Applications and select your display from the menu-bar menu.
 4. Grant Accessibility access if prompted for secondary-display protection or automatic Dock relocation.
 
-The current app uses Chinese menu labels: **锁定到** means “Lock to display”, and **防止自动锁屏** is the keep-awake switch. The website and documentation are available in English and Chinese.
+The native app supports **English and 简体中文** across menus, status messages, dialogs, and help. In **语言 / Language**, choose **Follow System**, **English**, or **简体中文**. Your choice is saved on your Mac and takes effect immediately, with no restart. The website and documentation are also bilingual.
 
 The official app is Developer ID signed, uses Hardened Runtime, and is Apple notarized with a stapled ticket. The DMG has its own signing/notarization checks. You do **not** need to disable Gatekeeper.
 

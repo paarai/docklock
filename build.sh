@@ -30,6 +30,9 @@ swiftc -O -module-name DockLock -target "$ARCH-apple-macos13.0" \
 
 cp Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/"
+for LANGUAGE in en zh-Hans; do
+    cp -R "Resources/$LANGUAGE.lproj" "$APP/Contents/Resources/"
+done
 [ -f README.md ] && cp README.md "$APP/Contents/Resources/"
 
 IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/{print $2; exit}')

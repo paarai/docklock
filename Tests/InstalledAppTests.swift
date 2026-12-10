@@ -42,7 +42,8 @@ struct InstalledAppTests {
     }
     static func awakeItem(_ status: AXUIElement) throws -> AXUIElement {
         guard let item = children(status).flatMap({ children($0) }).first(where: {
-            (attribute($0, kAXTitleAttribute) as? String)?.hasPrefix("防止自动锁屏") == true
+            guard let title = attribute($0, kAXTitleAttribute) as? String else { return false }
+            return title.hasPrefix("防止自动锁屏") || title.hasPrefix("Prevent Automatic Screen Lock")
         }) else { throw Failure(description: "Missing prevent-auto-lock menu item") }
         return item
     }

@@ -23,6 +23,13 @@ if [ "$BUNDLE" != com.docklock.app ] || ! [[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){0,2
 IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/{print $2; exit}')
 if [ -z "$IDENTITY" ]; then echo "Developer ID Application identity is required" >&2; exit 1; fi
 if ! $SIGN_ONLY && [ -z "${NOTARY_KEYCHAIN_PROFILE:-}" ]; then echo "Set NOTARY_KEYCHAIN_PROFILE; never pass a password to this script" >&2; exit 1; fi
+if ! $SIGN_ONLY; then
+    if ! xcrun notarytool history --keychain-profile "$NOTARY_KEYCHAIN_PROFILE" --output-format json >/dev/null; then
+        echo "无法读取或验证公证配置；请先使用相同的默认查找方式运行 notarytool history。" >&2
+        echo "不要仅凭此错误认定密码过期，也不要强制改用 login 钥匙串。" >&2
+        exit 1
+    fi
+fi
 codesign --verify --deep --strict --verbose=2 "$SOURCE"
 xcrun stapler validate "$SOURCE"
 spctl --assess --type execute -vv "$SOURCE"
@@ -41,10 +48,12 @@ DockLock — installation / 安装说明
 1. Drag DockLock.app onto the Applications shortcut.
 2. Open DockLock from Applications. Select your display from the menu bar.
 3. Grant Accessibility access if prompted for secondary-display protection.
+4. Use 语言 / Language in the menu to choose Follow System, English or 简体中文.
 
 1. 将 DockLock.app 拖到 Applications（应用程序）快捷方式。
 2. 从应用程序启动，在菜单栏选择目标显示器。
 3. 副屏保护及自动挪屏需要辅助功能权限，按系统提示授权。
+4. 在「语言 / Language」菜单选择跟随系统、简体中文或 English。
 
 Keep awake can help long-running AI agents avoid idle display-sleep interruptions.
 It does not unlock the computer or bypass manual locking, lid-close sleep or security policies.
