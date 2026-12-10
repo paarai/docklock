@@ -1,66 +1,79 @@
 # DockLock
 
-把 macOS 程序坞固定在你选择的显示器上。轻量菜单栏工具，支持可开关的保持唤醒功能。
+[English](README.md) · [简体中文](README.zh-CN.md)
 
-**官网：** https://docklock.greencat.cc
+**Keep the macOS Dock on the display you choose. Keep your screen awake when your agents need it.**
 
-**下载：** [DockLock 1.2.0（Apple Silicon）](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.0.zip)
+DockLock is a lightweight menu-bar utility for multi-display workspaces and long-running, screen-driven AI agent tasks.
 
-## 功能
+[Website](https://docklock.greencat.cc/en/) · [中文官网](https://docklock.greencat.cc/) · [Download DMG — v1.2.0](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.0.dmg) · [ZIP alternative](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.0.zip)
 
-- 选择显示器，将 Dock 固定到目标屏幕。
-- 主屏锁定与副屏边缘保护由应用自动管理。
-- 可选“防止自动锁屏”：保持屏幕唤醒，不移动鼠标；关闭或退出后释放保持唤醒请求。
-- 可选登录时启动。
+## Features
 
-## 安装和使用
+- **Choose a display for your Dock.** Main-display locking and secondary-display edge protection are managed automatically.
+- **Keep agent workflows moving.** Optional keep-awake mode helps reduce idle display-sleep interruptions during long-running desktop-agent tasks, without moving the pointer.
+- **Stay in control.** Disable keep-awake or quit the app to release its wake requests; the setting is remembered for your next launch.
+- **Lightweight menu-bar controls.** Select your display, toggle keep-awake, and optionally start at login.
 
-1. 下载正式 ZIP，解压，将 DockLock 拖到“应用程序”。
-2. 运行应用，从菜单栏选择“锁定到”及目标显示器。
-3. 副屏边缘保护及自动挪动 Dock 需要辅助功能权限；如有提示，请在系统设置 → 隐私与安全性 → 辅助功能中授权。
+## Install
 
-v1.2.0 正式包已完成 Developer ID 签名、Hardened Runtime、Apple 公证和票据装订，解压后的应用已通过 Gatekeeper 验证。无需关闭系统安全功能。
+1. Download and open **DockLock-1.2.0.dmg**.
+2. Drag **DockLock.app** onto the **Applications** shortcut, then eject the disk image.
+3. Open DockLock from Applications and select your display from the menu-bar menu.
+4. Grant Accessibility access if prompted for secondary-display protection or automatic Dock relocation.
 
-当前提供 **Apple Silicon（arm64）** 下载。编译最低目标为 macOS 13.0；这不代表所有 macOS 13+ 系统或硬件均已实测兼容。
+The current app uses Chinese menu labels: **锁定到** means “Lock to display”, and **防止自动锁屏** is the keep-awake switch. The website and documentation are available in English and Chinese.
 
-## 使用边界
+The official app is Developer ID signed, uses Hardened Runtime, and is Apple notarized with a stapled ticket. The DMG has its own signing/notarization checks. You do **not** need to disable Gatekeeper.
 
-- 保持唤醒不会绕过手动锁屏、合盖休眠或组织强制安全策略，也不能解锁已锁定的电脑。
-- 保持屏幕亮起会增加耗电；离开电脑时请关闭此功能或手动锁屏。
-- 副屏边缘保护会影响 Dock 方向边缘附近的鼠标可达范围，拖拽期间不执行钳制。
-- 多显示器行为及部分未记载 Dock 接口可能随 macOS 更新改变；系统大版本升级后请重新验证。
-- 此产品使用站外分发，不是 Mac App Store 应用。Apple 公证不等于 App Store 审核或长期兼容保证。
+Current release downloads are **Apple Silicon (arm64)** only. The compilation target is macOS 13.0; that does not mean every macOS 13+ version or hardware configuration has been tested.
 
-## 隐私
+## Use with AI agents
 
-应用设置保存在本机。Dock 锁定所需的输入处理在本机完成，应用未实现网络分析、广告或遥测。网页不包含第三方跟踪脚本；下载由 GitHub 提供，GitHub 的服务政策独立适用。
+Enable keep-awake before a long-running screen-driven task to help keep the desktop available. Your agent still needs its own screen-capture, Accessibility, or other permissions; DockLock does not grant them.
 
-## 从源码构建
+Keep-awake does **not** unlock a computer or bypass manual locking, lid-close sleep, or organization security policies. Screen-saver and automatic-lock behavior can vary by macOS version. Turn it off when the task finishes, and lock the computer when it should no longer remain accessible.
 
-需要 Xcode Command Line Tools。默认构建本机架构：
+## Light and dark website themes
+
+The website follows your system preference initially. Use the theme switch to choose light or dark mode; your choice is stored locally in your browser. Both language versions share the same preference.
+
+## Privacy and limitations
+
+App preferences and Dock-related input processing stay on your Mac. The app does not implement ads, analytics, or telemetry. The website contains no third-party tracking scripts; downloads are served by GitHub under its own policies.
+
+Secondary-display edge protection can affect pointer access near the Dock-side screen edge; clamping is disabled while dragging. Some Dock control behavior relies on undocumented macOS interfaces and can change with system updates.
+
+This is a **direct-download Mac app, not a Mac App Store app**. Apple notarization is not App Store review or a guarantee of long-term compatibility. Keeping a display on uses additional power.
+
+## Build from source
+
+Install Xcode Command Line Tools, then run:
 
 ```bash
 ./build.sh
 ```
 
-产出为根目录 DockLock.app。优先使用本机 Developer ID 证书，无证书时使用 ad-hoc 签名。**自己重新构建的产物并不会继承发布版的公证。**
+This builds for the host architecture and produces DockLock.app. A local Developer ID identity is preferred; without one, the build uses ad-hoc signing. Rebuilt apps do not inherit the official release's notarization.
 
-完整站外发布需你自己的开发者证书和本机钥匙串公证配置：
+To sign and notarize your own app, use your own certificate and a locally stored notarytool Keychain profile:
 
 ```bash
 NOTARY_KEYCHAIN_PROFILE=YourNotaryProfile ./build_dist.sh
 ```
 
-每次发布使用独立构建目录。只有签名、公证 Accepted、票据装订与 Gatekeeper 验证全部通过后，脚本才生成正式 ZIP。不要把证书、私钥、密码或本地公证配置提交到仓库。
+To package an already notarized app into a signed/notarized DMG:
 
-## 网站部署
-
-产品网页位于 `site/`，GitHub Actions 使用 GitHub Pages 部署静态文件。自定义域名为 `docklock.greencat.cc`，DNS CNAME 指向 `paarai.github.io`。
-
-## 校验正式下载
-
-v1.2.0 正式 ZIP 的 SHA-256：
-
-```text
-79febb2c2fc5e07de5b5ebd4316d8470d1cc814d2953fbe26dd6f81a68a4c45d
+```bash
+NOTARY_KEYCHAIN_PROFILE=YourNotaryProfile ./build_dmg.sh /absolute/path/DockLock.app
 ```
+
+Build outputs and audit logs go into separate local build directories. Never commit private keys, certificates, passwords, or notarization credentials.
+
+## Website deployment
+
+Static pages are in `site/` and are deployed using GitHub Actions / GitHub Pages. The Chinese page is at `/`, and English is at `/en/`. The custom domain is `docklock.greencat.cc`, with a DNS-only CNAME to `paarai.github.io` and a retained ownership-verification TXT record.
+
+## Verify downloads
+
+Use [SHA256SUMS.txt](https://github.com/paarai/docklock/releases/latest/download/SHA256SUMS.txt) from the release to verify the DMG or ZIP. Only use the official signed/notarized release assets.

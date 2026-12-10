@@ -2,6 +2,7 @@
 build/
 *.app/
 *.zip
+*.dmg
 cert/
 *.key
 *.p8
