@@ -105,7 +105,9 @@ struct InstalledAppTests {
             let app = try running()
             try check(app.bundleURL?.path == "/Applications/DockLock.app", "Single installed instance running")
             let item = try awakeItem(statusItem())
-            try check(attribute(item, kAXTitleAttribute) as? String == "防止自动锁屏", "New menu item exists")
+            let awakeTitle = attribute(item, kAXTitleAttribute) as? String ?? ""
+            try check(awakeTitle.hasPrefix("防止自动锁屏") || awakeTitle.hasPrefix("Prevent Automatic Screen Lock"),
+                      "Localized keep-awake menu item exists")
             if try enabled() { try toggle() }
             try check(displayCount(running().processIdentifier) == 0, "Disabled has no display assertion")
             try toggle()
