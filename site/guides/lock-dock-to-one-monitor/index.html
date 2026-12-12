@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1812">
+  <script src="/app.js"></script>
+  <title>如何把 Mac Dock 固定在一块显示器上 | DockLock</title>
+  <meta name="description" content="使用 DockLock v1.2.1 选择主屏或副屏，保留独立空间，了解辅助功能授权、手动挪屏与多显示器 Dock 锁定的实际限制。">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/">
+  <link rel="alternate" hreflang="zh-CN" href="https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/">
+  <link rel="alternate" hreflang="en" href="https://docklock.greencat.cc/en/guides/lock-dock-to-one-monitor/">
+  <link rel="alternate" hreflang="x-default" href="https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="DockLock">
+  <meta property="og:title" content="如何把 Mac Dock 固定在一块显示器上 | DockLock">
+  <meta property="og:description" content="使用 DockLock v1.2.1 选择主屏或副屏，保留独立空间，了解辅助功能授权、手动挪屏与多显示器 Dock 锁定的实际限制。">
+  <meta property="og:url" content="https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/">
+  <meta property="og:image" content="https://docklock.greencat.cc/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DockLock 品牌示意图：选择 Dock 所在显示器并按需保持唤醒。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="如何把 Mac Dock 固定在一块显示器上 | DockLock">
+  <meta name="twitter:description" content="使用 DockLock v1.2.1 选择主屏或副屏，保留独立空间，了解辅助功能授权、手动挪屏与多显示器 Dock 锁定的实际限制。">
+  <meta name="twitter:image" content="https://docklock.greencat.cc/og-image.png">
+  <meta name="twitter:image:alt" content="DockLock 品牌示意图：选择 Dock 所在显示器并按需保持唤醒。">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/guides.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://docklock.greencat.cc/#organization","name":"Greencat","url":"https://docklock.greencat.cc/"},{"@type":"WebSite","@id":"https://docklock.greencat.cc/#website","name":"DockLock","url":"https://docklock.greencat.cc/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://docklock.greencat.cc/#organization"}},{"@type":"WebPage","@id":"https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/#webpage","url":"https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/","name":"如何把 Mac Dock 固定在一块显示器上 | DockLock","description":"使用 DockLock v1.2.1 选择主屏或副屏，保留独立空间，了解辅助功能授权、手动挪屏与多显示器 Dock 锁定的实际限制。","inLanguage":"zh-CN","isPartOf":{"@id":"https://docklock.greencat.cc/#website"},"mainEntity":{"@id":"https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/#article"},"breadcrumb":{"@id":"https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/#breadcrumbs"}},{"@type":"TechArticle","@id":"https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/#article","headline":"如何把 Mac Dock 固定在一块显示器上","description":"使用 DockLock v1.2.1 选择主屏或副屏，保留独立空间，了解辅助功能授权、手动挪屏与多显示器 Dock 锁定的实际限制。","inLanguage":"zh-CN","mainEntityOfPage":{"@id":"https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/#webpage"},"author":{"@id":"https://docklock.greencat.cc/#organization"},"publisher":{"@id":"https://docklock.greencat.cc/#organization"},"isAccessibleForFree":true,"image":"https://docklock.greencat.cc/og-image.png","about":{"@type":"SoftwareApplication","name":"DockLock","softwareVersion":"1.2.1","url":"https://docklock.greencat.cc/"},"url":"https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/"},{"@type":"BreadcrumbList","@id":"https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/#breadcrumbs","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://docklock.greencat.cc/"},{"@type":"ListItem","position":2,"name":"如何把 Mac Dock 固定在一块显示器上","item":"https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/"}]}]}</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="header wrap">
+  <a class="brand" href="/" aria-label="DockLock 首页"><img src="/favicon.svg" width="34" height="34" alt=""><span>DockLock<span class="brand-note">by Greencat</span></span></a>
+  <nav aria-label="主导航"><a href="/">首页</a><a href="/#install">安装说明</a><a href="/guides/keep-mac-awake/">保持唤醒</a><a class="language-switch" href="/en/guides/lock-dock-to-one-monitor/" hreflang="en" aria-label="切换到英文">EN</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false" hidden><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>主题</span></button></nav>
+</header>
+<main id="main" class="guide-wrap">
+  <nav class="guide-breadcrumbs" aria-label="面包屑导航"><ol><li><a href="/">首页</a></li><li aria-current="page">如何把 Mac Dock 固定在一块显示器上</li></ol></nav>
+  <div class="guide-layout">
+  <article class="guide-article" aria-labelledby="guide-title">
+    <header>
+      <p class="eyebrow">使用指南 · DockLock v1.2.1</p>
+      <h1 id="guide-title" class="guide-title">如何把 Mac Dock 固定在一块显示器上</h1>
+      <p class="guide-lead">Mac 的程序坞总跑到另一块显示器时，先确定你希望它留在哪块屏幕。DockLock 对主屏和副屏采用不同机制；理解权限与边缘保护的区别，比反复改系统设置更有帮助。</p>
+      <p class="guide-meta">Greencat 编写 · 适用于 DockLock v1.2.1</p>
+    </header>
+    <figure class="guide-figure">
+      <img src="/images/docklock-menu-zh.png" width="531" height="289" alt="DockLock 原生中文菜单的裁剪截图，包含当前 Dock 所在屏幕、单屏提示、防止自动锁屏、开机自启与语言选项。" loading="lazy" decoding="async">
+      <figcaption>实际 v1.2.1 菜单；显示器名称与勾选是本机设置；截图经过裁剪（并非示意图）。 截图记录的是一台已经配置的 Mac。如果保持唤醒项已勾选，那是本地保存的偏好；首次使用默认关闭。</figcaption>
+    </figure>
+    <section id="why" aria-labelledby="why-title">
+      <h2 id="why-title">为什么 Dock 会切换显示器</h2>
+      <p>在 macOS 多显示器环境中，把鼠标停在另一块屏幕的 Dock 方向边缘，可能会把程序坞召唤到那块屏幕。操作靠近底部的窗口或寻找 Dock 时，很容易触发这种行为。实际时机和效果会受到 macOS 版本、屏幕排列及 Dock 方向影响。</p><p>DockLock 让你指定目标屏幕，<strong>无需关闭“显示器有单独的空间”</strong>，可以保留现有 Spaces、Mission Control 与全屏工作方式。本指南不要求运行终端命令，也不要求手动改写全局 Dock 配置。</p>
+    </section>
+    <section id="choose" aria-labelledby="choose-title">
+      <h2 id="choose-title">先决定：主屏还是副屏</h2>
+      <p>“主屏”指 macOS 当前认定的主显示器，不一定是最大的显示器，也不一定是 Mac 内置屏。在 DockLock 的<strong>“锁定到”</strong>子菜单中，它带有<strong>“(主屏)”</strong>标记。需要确认屏幕排列时，可打开“系统设置 → 显示器”。</p><ul><li><strong>选择主屏：</strong>应用管理系统级锁定机制，这个机制本身不需要辅助功能权限。相关设置在 Dock 启动时读取，运行中的 Dock 不一定立即应用；切换目标时的自动挪屏仍可能需要辅助功能授权。</li><li><strong>选择副屏：</strong>应用改用鼠标边缘保护，而不是主屏的系统级机制。副屏边缘保护和自动挪屏都需要辅助功能权限。</li></ul><p>如果优先考虑零权限的锁定机制，可以选择主屏。如果副屏更符合你的桌面习惯，也可以直接选它，但应接受授权要求和下文说明的边缘操作取舍。不必仅为了在 DockLock 中选择某块屏幕，就把它改成系统主屏。</p>
+    </section>
+    <section id="setup" aria-labelledby="setup-title">
+      <h2 id="setup-title">安装并选择目标显示器</h2>
+      <ol><li><strong>安装 v1.2.1。</strong>打开下载的 DMG，把 DockLock 拖到“应用程序”，推出磁盘映像，再运行已安装的应用。当前正式下载面向 Apple Silicon（arm64）；最低编译目标为 macOS 13.0，不代表所有后续版本与硬件组合都已实测。</li><li><strong>打开菜单栏图标。</strong>顶部状态行显示当前检测到的 Dock 所在屏幕。连接多块显示器时，打开“锁定到”并选择目标。勾选表示保存的目标屏幕，顶部当前 Dock 位置是另一项读数，两者应分别查看。</li><li><strong>按提示授权或完成挪屏。</strong>应用会自动选择机制，切换目标时可能短暂重启 Dock。建议不要在拖拽或其他关键操作中途切换。</li><li><strong>在自己的桌面验证。</strong>重新打开菜单，对比目标与当前 Dock 位置，再用真实鼠标在非目标屏的 Dock 边缘检查行为。截图或勾选本身不能证明保护已生效。</li></ol><p>需要中文应用菜单时，在“语言 / Language”中选择“简体中文”。切换立即生效并保存在本机，与网页语言独立。</p>
+    </section>
+    <section id="accessibility" aria-labelledby="accessibility-title">
+      <h2 id="accessibility-title">为副屏保护授予辅助功能权限</h2>
+      <ol><li>打开<strong>“系统设置 → 隐私与安全性 → 辅助功能”</strong>，也可点击 DockLock 提示中的“打开辅助功能设置”。</li><li>在列表中开启 DockLock。如果没有该项，使用添加按钮选择“应用程序”中的已安装版本。macOS 要求时完成身份验证。</li><li>回到 DockLock，重新选择一次目标屏幕。授权传递可能有短暂延迟；如果仍未生效，可重新打开应用并再次检查系统授权。</li></ol><p>首次启动时，应用可能因为边缘保护需要权限而主动提示授权。这不代表主屏系统级锁定或独立的保持唤醒功能也需要辅助功能权限；请按你实际需要的功能决定是否授权。</p><p>更新、替换或重新构建应用后，macOS 可能要求重新授权，因为辅助功能访问与应用代码身份有关。请确认授权的是“应用程序”中的当前版本，而不是旧开发副本。</p>
+    </section>
+    <section id="manual" aria-labelledby="manual-title">
+      <h2 id="manual-title">自动挪屏失败时怎么做</h2>
+      <p>部分 macOS 版本会限制用于召唤 Dock 的模拟输入。如果应用提示“请手动完成最后一步”，按提示把<strong>真实鼠标</strong>贴住目标屏幕最底部并停留约两秒，然后重新打开菜单确认 Dock 所在位置。</p><p>这个步骤只是把 Dock 挪到目标屏，不能代替副屏边缘保护所需的辅助功能授权。如果你的 Dock 放在左侧或右侧，请检查对应的 Dock 边缘与屏幕排列，而不是反复贴住无关的边缘；应用当前手动提示描述的是底边情形。</p><p>如果目标显示器已断开，重新连接后再选一次。睡眠唤醒、显示器热插拔或调整 Dock 方向后，重新确认目标与位置；状态没有恢复时，可重启 DockLock 并检查权限。避免同时运行多个应用副本。</p>
+    </section>
+    <section id="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">使用边界与日常检查</h2>
+      <ul><li><strong>边缘操作取舍：</strong>副屏保护会钳制非目标屏 Dock 方向边缘附近的鼠标移动，一小段边缘区域可能较难触达。拖拽期间不执行钳制，因此拖拽并不等同于普通鼠标保护测试。</li><li><strong>系统变化：</strong>完整 Dock 控制使用了部分未记载接口。macOS 更新可能改变行为；开发者签名和 Apple 公证不保证这些接口长期稳定。</li><li><strong>本机用户范围：</strong>选屏设置按当前用户保存。更换显示器、调整排列或切换登录会话后应重新检查；只有一块显示器时，菜单会提示无需锁定。</li><li><strong>不是绝对承诺：</strong>DockLock 旨在减少不希望发生的 Dock 跳屏，不保证所有系统条件下程序坞永不移动。</li></ul><p>固定 Dock 不等于让 Mac 保持唤醒。后者是独立、可选的功能，详见另一篇使用指南。</p>
+    </section>
+    <aside class="guide-related" aria-labelledby="related-title">
+      <h2 id="related-title">继续阅读</h2>
+      <p><a href="/guides/keep-mac-awake/">如何用 DockLock 让 Mac 按需保持唤醒</a></p>
+      <p><a href="/">返回 DockLock 首页</a> · <a href="/#install">安装说明</a></p>
+      <div class="guide-download"><a class="button primary" href="https://github.com/paarai/docklock/releases/download/v1.2.1/DockLock-1.2.1.dmg">下载 DMG v1.2.1 <span aria-hidden="true">↓</span></a><a href="https://github.com/paarai/docklock/releases/tag/v1.2.1">v1.2.1 版本说明</a></div>
+    </aside>
+  </article>
+  <nav class="guide-toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">本页内容</h2>
+    <ol>
+      <li><a href="#why">为什么 Dock 会切换显示器</a></li>
+      <li><a href="#choose">先决定：主屏还是副屏</a></li>
+      <li><a href="#setup">安装并选择目标显示器</a></li>
+      <li><a href="#accessibility">为副屏保护授予辅助功能权限</a></li>
+      <li><a href="#manual">自动挪屏失败时怎么做</a></li>
+      <li><a href="#limits">使用边界与日常检查</a></li>
+    </ol>
+  </nav>
+  </div>
+</main>
+<footer class="footer wrap"><a class="brand" href="/"><img src="/favicon.svg" width="26" height="26" alt=""><span>DockLock</span></a><p>© 2026 Greencat · 为多屏工作而生</p><div><a href="/#privacy">隐私说明</a><a href="https://github.com/paarai/docklock">GitHub ↗</a></div></footer>
+</body>
+</html>

@@ -15,12 +15,14 @@ struct KeepAwakeTests {
         return String(decoding: data, as: UTF8.self)
     }
 
-    static func displayCount() -> Int {
+    static func count(named name: String) -> Int {
         assertions().components(separatedBy: "\n").filter {
-            $0.contains("pid \(ProcessInfo.processInfo.processIdentifier)(")
-                && $0.contains("DockLock: prevent automatic screen lock")
+            $0.contains("pid \(ProcessInfo.processInfo.processIdentifier)(") && $0.contains(name)
         }.count
     }
+
+    static func displayCount() -> Int { count(named: "DockLock: prevent automatic screen lock") }
+    static func activityCount() -> Int { count(named: "DockLock: keep session active") }
 
     static func main() {
         let service = KeepAwake()
@@ -29,10 +31,10 @@ struct KeepAwakeTests {
         precondition(service.start() == 0 && service.isActive)
         precondition(displayCount() == 1, "Display assertion must be visible in pmset")
         precondition(service.start() == 0 && displayCount() == 1, "Start must be idempotent")
-        precondition(assertions().contains("DockLock: keep session active"))
+        precondition(activityCount() == 1, "Only this test PID may satisfy the activity assertion")
         RunLoop.main.run(until: Date().addingTimeInterval(16))
         precondition(service.isActive && displayCount() == 1, "Timer must retain a single display assertion")
-        precondition(assertions().contains("DockLock: keep session active"))
+        precondition(activityCount() == 1, "Only this test PID may satisfy the activity assertion")
         service.stop()
         service.stop()
         precondition(!service.isActive && displayCount() == 0, "Stop must release assertion")

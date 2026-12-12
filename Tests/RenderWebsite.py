@@ -20,10 +20,16 @@ CHROME = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 if not CHROME.is_file(): raise SystemExit('Google Chrome is required for these macOS render checks')
 (ROOT / 'build').mkdir(exist_ok=True)
 OUT = Path(tempfile.mkdtemp(prefix='website-render.', dir=ROOT / 'build'))
-sources = [SITE / 'index.html', SITE / 'en/index.html', SITE / 'style.css', SITE / 'app.js']
+pages = [('zh-home', 'index.html'), ('en-home', 'en/index.html')]
+for language, prefix in [('zh', ''), ('en', 'en/')]:
+    for slug in ['lock-dock-to-one-monitor', 'keep-mac-awake']:
+        pages.append((language+'-'+slug, prefix+'guides/'+slug+'/index.html'))
+sources = [SITE / relative for _, relative in pages] + [SITE / name for name in ['style.css', 'guides.css', 'app.js', 'favicon.svg', 'images/docklock-menu-zh.png', 'images/docklock-menu-en.png']]
 before = {str(p.relative_to(SITE)): hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
 previews = {}
-files = {'/app.js': (SITE/'app.js', 'text/javascript'), '/style.css': (SITE/'style.css', 'text/css'), '/favicon.svg': (SITE/'favicon.svg', 'image/svg+xml')}
+files = {'/app.js': (SITE/'app.js', 'text/javascript'), '/style.css': (SITE/'style.css', 'text/css'), '/guides.css': (SITE/'guides.css', 'text/css'), '/favicon.svg': (SITE/'favicon.svg', 'image/svg+xml')}
+for name in ['docklock-menu-zh.png', 'docklock-menu-en.png']:
+    files['/images/'+name] = (SITE/'images'/name, 'image/png')
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         route = urlsplit(self.path).path
@@ -37,17 +43,19 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_): pass
 server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
-metrics = '''<script>window.addEventListener('load',()=>{const d=document.documentElement;parent.postMessage({tag:'docklock-preview',theme:d.dataset.theme,width:innerWidth,scrollWidth:d.scrollWidth,pressed:document.getElementById('theme-toggle').getAttribute('aria-pressed')},'*');});</script>'''
-receiver = '''<script>window.addEventListener('message',e=>{const f=document.getElementById('preview');if(!f||e.source!==f.contentWindow||e.data.tag!=='docklock-preview')return;const d=document.documentElement;d.dataset.theme=e.data.theme;d.dataset.previewWidth=String(e.data.width);d.dataset.previewScrollWidth=String(e.data.scrollWidth);d.dataset.previewPressed=e.data.pressed;});</script>'''
+metrics = '''<script>window.addEventListener('load',()=>{const d=document.documentElement;parent.postMessage({tag:'docklock-preview',theme:d.dataset.theme,width:innerWidth,scrollWidth:d.scrollWidth,pressed:document.getElementById('theme-toggle').getAttribute('aria-pressed'),brokenImages:Array.from(document.images).filter(i=>!i.complete||i.naturalWidth===0).length},'*');});</script>'''
+receiver = '''<script>window.addEventListener('message',e=>{const f=document.getElementById('preview');if(!f||e.source!==f.contentWindow||e.data.tag!=='docklock-preview')return;const d=document.documentElement;d.dataset.theme=e.data.theme;d.dataset.previewWidth=String(e.data.width);d.dataset.previewScrollWidth=String(e.data.scrollWidth);d.dataset.previewPressed=e.data.pressed;d.dataset.brokenImages=String(e.data.brokenImages);});</script>'''
 results = []
 try:
-    for language, relative in [('zh', 'index.html'), ('en', 'en/index.html')]:
+    for language, relative in pages:
         for theme in ['light', 'dark']:
             for viewport, width, height in [('desktop', 1440, 1050), ('mobile', 320, 940)]:
                 label=f'{language}-{theme}-{viewport}';folder=OUT/label;folder.mkdir()
                 source=(SITE/relative).read_text()
                 setup=f'<script>localStorage.setItem("docklock-theme","{theme}");</script>'
                 source=source.replace('<head>','<head>'+setup,1).replace('</body>',metrics+'</body>',1)
+                # 验证全部截图资产,不让折叠视口里的 lazy 图片跳过检查。
+                source=source.replace('loading="lazy"', 'loading="eager"')
                 bg='#0b1812' if theme=='dark' else '#f5f8f2'
                 outer=f'<!doctype html><html lang="{language}"><head><meta charset="utf-8">{receiver}<style>body{{margin:0;background:{bg}}}iframe{{display:block;border:0;margin:0 auto;width:{width}px;height:{height}px}}</style></head><body><iframe id="preview" width="{width}" height="{height}" srcdoc="{html.escape(source,quote=True)}"></iframe></body></html>'
                 previews['/__preview__/'+label]=outer
@@ -60,6 +68,7 @@ try:
                 tag=re.search(r'<html\b[^>]*>',p.stdout)
                 if not tag or f'data-theme="{theme}"' not in tag.group(): raise SystemExit(f'Theme initialization failed for {label}')
                 if f'data-preview-pressed="{str(theme=="dark").lower()}"' not in tag.group(): raise SystemExit(f'ARIA state failed for {label}')
+                if 'data-broken-images="0"' not in tag.group(): raise SystemExit(f'Image asset failed for {label}')
                 actual=re.search(r'data-preview-width="(\d+)"',tag.group());scroll=re.search(r'data-preview-scroll-width="(\d+)"',tag.group())
                 if not actual or not scroll or int(actual.group(1))!=width: raise SystemExit(f'Viewport metric failed for {label}')
                 if int(scroll.group(1))>width+1: raise SystemExit(f'Horizontal overflow at {label}: {scroll.group(1)} > {width}')

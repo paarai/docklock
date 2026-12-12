@@ -11,19 +11,19 @@ from collections import Counter
 from html.parser import HTMLParser
 import json
 from pathlib import Path
-import plistlib
 import re
 import struct
 import sys
 import unittest
 import xml.etree.ElementTree as ET
 
+from WebsiteGuidesTests import expected_sitemap_routes, STABLE_VERSION
+
 
 ROOT_URL = "https://docklock.greencat.cc/"
 OG_IMAGE = ROOT_URL + "og-image.png"
-VERSION = plistlib.loads(
-    (Path(__file__).resolve().parents[1] / "Info.plist").read_bytes()
-)["CFBundleShortVersionString"]
+# A prerelease may advance Info.plist while the stable website must stay pinned.
+VERSION = STABLE_VERSION
 RELEASE = "https://github.com/paarai/docklock/releases/tag/v" + VERSION
 DOWNLOAD = (
     "https://github.com/paarai/docklock/releases/download/v"
@@ -283,17 +283,23 @@ class WebsiteSEOTests(unittest.TestCase):
         root = ET.parse(self.site / "sitemap.xml").getroot()
         self.assertEqual(root.tag, "{" + SITEMAP_NS + "}urlset")
         urls = root.findall("{" + SITEMAP_NS + "}url")
-        self.assertEqual(len(urls), 2)
+        # Homepage checks its required subset, not the whole site's old size.
+        # Still reject duplicate/unknown routes and validate every present pair.
+        expected = expected_sitemap_routes()
         locations = []
         for entry in urls:
             locs = entry.findall("{" + SITEMAP_NS + "}loc")
             self.assertEqual(len(locs), 1)
-            locations.append((locs[0].text or "").strip())
+            location = (locs[0].text or "").strip()
+            self.assertIn(location, expected, "Unknown sitemap route")
+            locations.append(location)
             alternates = entry.findall("{" + XHTML_NS + "}link")
             self.assertEqual(len(alternates), 3)
             self.assertTrue(all(link.get("rel") == "alternate" for link in alternates))
-            self.assertEqual({link.get("hreflang"): link.get("href") for link in alternates}, ALTERNATES)
-        self.assertCountEqual(locations, [canonical for _, _, canonical in ROUTES])
+            self.assertEqual({link.get("hreflang"): link.get("href") for link in alternates}, expected[location])
+        self.assertEqual(len(locations), len(set(locations)), "Duplicate sitemap route")
+        self.assertTrue({canonical for _, _, canonical in ROUTES} <= set(locations),
+                        "Homepage routes must remain discoverable")
 
     def test_robots_allows_crawlers_and_declares_sitemap(self):
         text = (self.site / "robots.txt").read_text(encoding="utf-8")

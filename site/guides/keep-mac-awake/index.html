@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1812">
+  <script src="/app.js"></script>
+  <title>如何用 DockLock 让 Mac 按需保持唤醒 | DockLock</title>
+  <meta name="description" content="了解 DockLock v1.2.1“防止自动锁屏”的默认关闭、独立权限、保存偏好与暂停状态，以及手动锁屏、休眠、安全策略和耗电边界。">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://docklock.greencat.cc/guides/keep-mac-awake/">
+  <link rel="alternate" hreflang="zh-CN" href="https://docklock.greencat.cc/guides/keep-mac-awake/">
+  <link rel="alternate" hreflang="en" href="https://docklock.greencat.cc/en/guides/keep-mac-awake/">
+  <link rel="alternate" hreflang="x-default" href="https://docklock.greencat.cc/guides/keep-mac-awake/">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="DockLock">
+  <meta property="og:title" content="如何用 DockLock 让 Mac 按需保持唤醒 | DockLock">
+  <meta property="og:description" content="了解 DockLock v1.2.1“防止自动锁屏”的默认关闭、独立权限、保存偏好与暂停状态，以及手动锁屏、休眠、安全策略和耗电边界。">
+  <meta property="og:url" content="https://docklock.greencat.cc/guides/keep-mac-awake/">
+  <meta property="og:image" content="https://docklock.greencat.cc/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DockLock 品牌示意图：选择 Dock 所在显示器并按需保持唤醒。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="如何用 DockLock 让 Mac 按需保持唤醒 | DockLock">
+  <meta name="twitter:description" content="了解 DockLock v1.2.1“防止自动锁屏”的默认关闭、独立权限、保存偏好与暂停状态，以及手动锁屏、休眠、安全策略和耗电边界。">
+  <meta name="twitter:image" content="https://docklock.greencat.cc/og-image.png">
+  <meta name="twitter:image:alt" content="DockLock 品牌示意图：选择 Dock 所在显示器并按需保持唤醒。">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/guides.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://docklock.greencat.cc/#organization","name":"Greencat","url":"https://docklock.greencat.cc/"},{"@type":"WebSite","@id":"https://docklock.greencat.cc/#website","name":"DockLock","url":"https://docklock.greencat.cc/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://docklock.greencat.cc/#organization"}},{"@type":"WebPage","@id":"https://docklock.greencat.cc/guides/keep-mac-awake/#webpage","url":"https://docklock.greencat.cc/guides/keep-mac-awake/","name":"如何用 DockLock 让 Mac 按需保持唤醒 | DockLock","description":"了解 DockLock v1.2.1“防止自动锁屏”的默认关闭、独立权限、保存偏好与暂停状态，以及手动锁屏、休眠、安全策略和耗电边界。","inLanguage":"zh-CN","isPartOf":{"@id":"https://docklock.greencat.cc/#website"},"mainEntity":{"@id":"https://docklock.greencat.cc/guides/keep-mac-awake/#article"},"breadcrumb":{"@id":"https://docklock.greencat.cc/guides/keep-mac-awake/#breadcrumbs"}},{"@type":"TechArticle","@id":"https://docklock.greencat.cc/guides/keep-mac-awake/#article","headline":"如何用 DockLock 让 Mac 按需保持唤醒","description":"了解 DockLock v1.2.1“防止自动锁屏”的默认关闭、独立权限、保存偏好与暂停状态，以及手动锁屏、休眠、安全策略和耗电边界。","inLanguage":"zh-CN","mainEntityOfPage":{"@id":"https://docklock.greencat.cc/guides/keep-mac-awake/#webpage"},"author":{"@id":"https://docklock.greencat.cc/#organization"},"publisher":{"@id":"https://docklock.greencat.cc/#organization"},"isAccessibleForFree":true,"image":"https://docklock.greencat.cc/og-image.png","about":{"@type":"SoftwareApplication","name":"DockLock","softwareVersion":"1.2.1","url":"https://docklock.greencat.cc/"},"url":"https://docklock.greencat.cc/guides/keep-mac-awake/"},{"@type":"BreadcrumbList","@id":"https://docklock.greencat.cc/guides/keep-mac-awake/#breadcrumbs","itemListElement":[{"@type":"ListItem","position":1,"name":"首页","item":"https://docklock.greencat.cc/"},{"@type":"ListItem","position":2,"name":"如何用 DockLock 让 Mac 按需保持唤醒","item":"https://docklock.greencat.cc/guides/keep-mac-awake/"}]}]}</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="header wrap">
+  <a class="brand" href="/" aria-label="DockLock 首页"><img src="/favicon.svg" width="34" height="34" alt=""><span>DockLock<span class="brand-note">by Greencat</span></span></a>
+  <nav aria-label="主导航"><a href="/">首页</a><a href="/#install">安装说明</a><a href="/guides/lock-dock-to-one-monitor/">固定 Dock</a><a class="language-switch" href="/en/guides/keep-mac-awake/" hreflang="en" aria-label="切换到英文">EN</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false" hidden><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>主题</span></button></nav>
+</header>
+<main id="main" class="guide-wrap">
+  <nav class="guide-breadcrumbs" aria-label="面包屑导航"><ol><li><a href="/">首页</a></li><li aria-current="page">如何用 DockLock 让 Mac 按需保持唤醒</li></ol></nav>
+  <div class="guide-layout">
+  <article class="guide-article" aria-labelledby="guide-title">
+    <header>
+      <p class="eyebrow">使用指南 · DockLock v1.2.1</p>
+      <h1 id="guide-title" class="guide-title">如何用 DockLock 让 Mac 按需保持唤醒</h1>
+      <p class="guide-lead">长时间桌面任务需要屏幕与会话保持可用时，可以按需开启 DockLock 的“防止自动锁屏”。它默认关闭，不靠移动鼠标维持活动，也不是绕过 Mac 锁屏的工具。</p>
+      <p class="guide-meta">Greencat 编写 · 适用于 DockLock v1.2.1</p>
+    </header>
+    <figure class="guide-figure">
+      <img src="/images/docklock-menu-zh.png" width="531" height="289" alt="DockLock 原生中文菜单的裁剪截图，包含当前 Dock 所在屏幕、单屏提示、防止自动锁屏、开机自启与语言选项。" loading="lazy" decoding="async">
+      <figcaption>实际 v1.2.1 菜单；显示器名称与勾选是本机设置；截图经过裁剪（并非示意图）。 截图记录的是一台已经配置的 Mac。如果保持唤醒项已勾选，那是本地保存的偏好；首次使用默认关闭。</figcaption>
+    </figure>
+    <section id="purpose" aria-labelledby="purpose-title">
+      <h2 id="purpose-title">这个可选开关做什么</h2>
+      <p>“防止自动锁屏”会在 DockLock 运行且当前会话活跃时，向 macOS 请求保持显示器唤醒，并声明用户活动，以减少空闲屏保带来的中断。它不晃动鼠标、不模拟键盘输入，也不修改系统的电源或锁屏偏好。</p><p>当屏幕驱动的 AI Agent 或其他桌面任务需要持续可见的会话时，这个功能可能有帮助。仅仅想固定 Dock，并不需要开启它：选屏锁定与保持唤醒是两个独立功能。</p><div class="guide-note"><p><strong>首次使用默认关闭。</strong>只在需要时开启。截图中如果有勾选，那是截图电脑保存的本地设置，不代表新用户的默认状态。</p></div>
+    </section>
+    <section id="enable" aria-labelledby="enable-title">
+      <h2 id="enable-title">为当前任务开启</h2>
+      <ol><li><strong>运行已安装的 DockLock v1.2.1。</strong>如果尚未安装，打开 DMG，把应用拖入“应用程序”，再运行该副本。当前下载面向 Apple Silicon（arm64），最低编译目标为 macOS 13.0。</li><li><strong>打开菜单栏图标。</strong>点击一次“防止自动锁屏”。勾选表示偏好已开启；如果后面带有“已暂停”或“未生效”，请先理解该状态，不要直接依赖它。</li><li><strong>让 Mac 留在活跃会话中。</strong>长任务开始前，先在自己的 macOS 版本和工作场所策略下检查实际行为。菜单状态不能证明所有自动锁屏情形都被阻止。</li><li><strong>任务结束后关闭。</strong>再次点击同一项，或选择“退出 DockLock”。如果准备离开电脑，请另外手动锁屏。</li></ol><p>如果应用是英文菜单，可在“语言 / Language”中选择“简体中文”；英文对应项为“Prevent Automatic Screen Lock”。</p>
+    </section>
+    <section id="permissions" aria-labelledby="permissions-title">
+      <h2 id="permissions-title">保持唤醒与辅助功能权限独立</h2>
+      <p>保持唤醒本身<strong>不需要辅助功能权限</strong>。它使用 macOS 电源管理请求，而不是鼠标移动，因此不必为了这个开关授予副屏 Dock 保护和自动挪屏所需的权限。</p><p>应用启动时仍可能因为 Dock 功能而提示辅助功能授权。这是独立请求，不是“防止自动锁屏”的前置条件。如果只使用保持唤醒，不要把无关授权当成必选步骤。</p><p><strong>DockLock 不会为 AI Agent 授权。</strong>屏幕驱动的工具可能根据自身设计，另外需要屏幕录制、辅助功能、自动化或其他权限。请针对那个工具单独配置与审核。屏幕常亮既不等于允许其他应用查看或控制屏幕，也不代表无人值守任务是安全的。</p>
+    </section>
+    <section id="stop" aria-labelledby="stop-title">
+      <h2 id="stop-title">关闭、退出与下次启动</h2>
+      <p>开关偏好按当前用户保存。如果开启后退出，正在运行的保持唤醒请求会被释放，但保存的偏好仍然是开启；下次启动 DockLock 时，会在会话活跃后恢复。如果不希望下次自动恢复，请先关闭开关再退出。</p><p>关闭开关或退出会释放 DockLock 的请求，让系统正常空闲行为恢复。它<strong>不会立即锁屏</strong>、强制睡眠，也不会取消其他应用独立发出的保持唤醒请求。需要立刻锁屏或睡眠时，请使用 Mac 自身的相应操作。</p><p>“开机自启”是另一项设置。开启它不会改变新用户保持唤醒默认关闭的行为，但如果此前保存了开启偏好，应用在登录后启动时也可能恢复该偏好。</p>
+    </section>
+    <section id="status" aria-labelledby="status-title">
+      <h2 id="status-title">理解暂停和失败状态</h2>
+      <ul><li><strong>已暂停：</strong>会话不活跃或收到锁屏、睡眠通知时，DockLock 会暂停保持唤醒请求。回到活跃会话后，它会尝试恢复已保存的开启偏好，不会替你解锁电脑。</li><li><strong>未生效：</strong>偏好可能已开启，但请求没有正常运行，例如后台活动刷新失败之后。关闭再开启可以重试，随后应确认实际结果，不能只看勾选。</li><li><strong>关闭失败，点击重试：</strong>如果释放请求失败，菜单可能显示重试提示。点击该项再次尝试关闭。</li><li><strong>开启错误：</strong>手动开启时若系统拒绝请求，应用会显示错误提示。不要把这次尝试视为成功；稍后重试并确认菜单状态。</li></ul><p>锁屏检测涉及 macOS 的未公开通知和会话状态数据，因此暂停、恢复以及屏保行为需要按系统版本实机验证。检测到电源断言，不等同于完整通过锁屏场景测试。</p>
+    </section>
+    <section id="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">安全、睡眠与耗电边界</h2>
+      <ul><li><strong>手动锁屏仍由你控制：</strong>离开时可按 Control–Command–Q 锁定 Mac。DockLock 无法解锁已锁定的会话，也不是为了绕过手动锁屏而设计。</li><li><strong>睡眠与合盖仍有影响：</strong>不要依赖这个开关覆盖手动睡眠、笔记本合盖或其他强制休眠条件。</li><li><strong>安全策略优先：</strong>受管理设备或组织规则可能强制锁屏，请勿把 DockLock 当成绕过这些要求的手段。</li><li><strong>更高耗电：</strong>屏幕持续亮起会增加能耗，使用电池时尤其需要注意。只在需要的时段开启，离开时关闭或手动锁屏。</li></ul><p>第一次使用时，先进行一段有人看守的短任务，观察屏保、空闲息屏与手动锁屏效果。macOS 升级或安全策略变化后再次检查。保持唤醒可以减少中断，但不保证 Mac 永不锁屏，也不保证桌面 Agent 一定完成任务。</p>
+    </section>
+    <aside class="guide-related" aria-labelledby="related-title">
+      <h2 id="related-title">继续阅读</h2>
+      <p><a href="/guides/lock-dock-to-one-monitor/">如何把 Mac Dock 固定在一块显示器上</a></p>
+      <p><a href="/">返回 DockLock 首页</a> · <a href="/#install">安装说明</a></p>
+      <div class="guide-download"><a class="button primary" href="https://github.com/paarai/docklock/releases/download/v1.2.1/DockLock-1.2.1.dmg">下载 DMG v1.2.1 <span aria-hidden="true">↓</span></a><a href="https://github.com/paarai/docklock/releases/tag/v1.2.1">v1.2.1 版本说明</a></div>
+    </aside>
+  </article>
+  <nav class="guide-toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">本页内容</h2>
+    <ol>
+      <li><a href="#purpose">这个可选开关做什么</a></li>
+      <li><a href="#enable">为当前任务开启</a></li>
+      <li><a href="#permissions">保持唤醒与辅助功能权限独立</a></li>
+      <li><a href="#stop">关闭、退出与下次启动</a></li>
+      <li><a href="#status">理解暂停和失败状态</a></li>
+      <li><a href="#limits">安全、睡眠与耗电边界</a></li>
+    </ol>
+  </nav>
+  </div>
+</main>
+<footer class="footer wrap"><a class="brand" href="/"><img src="/favicon.svg" width="26" height="26" alt=""><span>DockLock</span></a><p>© 2026 Greencat · 为多屏工作而生</p><div><a href="/#privacy">隐私说明</a><a href="https://github.com/paarai/docklock">GitHub ↗</a></div></footer>
+</body>
+</html>

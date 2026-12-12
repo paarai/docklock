@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1812">
+  <script src="/app.js"></script>
+  <title>How to Keep Your Mac Awake with DockLock | DockLock</title>
+  <meta name="description" content="Use DockLock v1.2.1’s optional Prevent Automatic Screen Lock toggle, understand saved preferences and paused states, and keep manual-lock and security limits in view.">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://docklock.greencat.cc/en/guides/keep-mac-awake/">
+  <link rel="alternate" hreflang="zh-CN" href="https://docklock.greencat.cc/guides/keep-mac-awake/">
+  <link rel="alternate" hreflang="en" href="https://docklock.greencat.cc/en/guides/keep-mac-awake/">
+  <link rel="alternate" hreflang="x-default" href="https://docklock.greencat.cc/guides/keep-mac-awake/">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="DockLock">
+  <meta property="og:title" content="How to Keep Your Mac Awake with DockLock | DockLock">
+  <meta property="og:description" content="Use DockLock v1.2.1’s optional Prevent Automatic Screen Lock toggle, understand saved preferences and paused states, and keep manual-lock and security limits in view.">
+  <meta property="og:url" content="https://docklock.greencat.cc/en/guides/keep-mac-awake/">
+  <meta property="og:image" content="https://docklock.greencat.cc/og-image.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DockLock branded illustration about choosing a Dock display and optional keep-awake mode.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to Keep Your Mac Awake with DockLock | DockLock">
+  <meta name="twitter:description" content="Use DockLock v1.2.1’s optional Prevent Automatic Screen Lock toggle, understand saved preferences and paused states, and keep manual-lock and security limits in view.">
+  <meta name="twitter:image" content="https://docklock.greencat.cc/og-image.png">
+  <meta name="twitter:image:alt" content="DockLock branded illustration about choosing a Dock display and optional keep-awake mode.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/guides.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://docklock.greencat.cc/#organization","name":"Greencat","url":"https://docklock.greencat.cc/"},{"@type":"WebSite","@id":"https://docklock.greencat.cc/#website","name":"DockLock","url":"https://docklock.greencat.cc/","inLanguage":["zh-CN","en"],"publisher":{"@id":"https://docklock.greencat.cc/#organization"}},{"@type":"WebPage","@id":"https://docklock.greencat.cc/en/guides/keep-mac-awake/#webpage","url":"https://docklock.greencat.cc/en/guides/keep-mac-awake/","name":"How to Keep Your Mac Awake with DockLock | DockLock","description":"Use DockLock v1.2.1’s optional Prevent Automatic Screen Lock toggle, understand saved preferences and paused states, and keep manual-lock and security limits in view.","inLanguage":"en","isPartOf":{"@id":"https://docklock.greencat.cc/#website"},"mainEntity":{"@id":"https://docklock.greencat.cc/en/guides/keep-mac-awake/#article"},"breadcrumb":{"@id":"https://docklock.greencat.cc/en/guides/keep-mac-awake/#breadcrumbs"}},{"@type":"TechArticle","@id":"https://docklock.greencat.cc/en/guides/keep-mac-awake/#article","headline":"How to Keep Your Mac Awake with DockLock","description":"Use DockLock v1.2.1’s optional Prevent Automatic Screen Lock toggle, understand saved preferences and paused states, and keep manual-lock and security limits in view.","inLanguage":"en","mainEntityOfPage":{"@id":"https://docklock.greencat.cc/en/guides/keep-mac-awake/#webpage"},"author":{"@id":"https://docklock.greencat.cc/#organization"},"publisher":{"@id":"https://docklock.greencat.cc/#organization"},"isAccessibleForFree":true,"image":"https://docklock.greencat.cc/og-image.png","about":{"@type":"SoftwareApplication","name":"DockLock","softwareVersion":"1.2.1","url":"https://docklock.greencat.cc/en/"},"url":"https://docklock.greencat.cc/en/guides/keep-mac-awake/"},{"@type":"BreadcrumbList","@id":"https://docklock.greencat.cc/en/guides/keep-mac-awake/#breadcrumbs","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://docklock.greencat.cc/en/"},{"@type":"ListItem","position":2,"name":"How to Keep Your Mac Awake with DockLock","item":"https://docklock.greencat.cc/en/guides/keep-mac-awake/"}]}]}</script>
+</head>
+<body class="guide-page">
+<a class="skip" href="#main">Skip to main content</a>
+<header class="header wrap">
+  <a class="brand" href="/en/" aria-label="DockLock home"><img src="/favicon.svg" width="34" height="34" alt=""><span>DockLock<span class="brand-note">by Greencat</span></span></a>
+  <nav aria-label="Primary navigation"><a href="/en/">Home</a><a href="/en/#install">Installation</a><a href="/en/guides/lock-dock-to-one-monitor/">Dock locking</a><a class="language-switch" href="/guides/keep-mac-awake/" hreflang="zh-CN" aria-label="Switch to Chinese">中文</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>Theme</span></button></nav>
+</header>
+<main id="main" class="guide-wrap">
+  <nav class="guide-breadcrumbs" aria-label="Breadcrumb"><ol><li><a href="/en/">Home</a></li><li aria-current="page">How to Keep Your Mac Awake with DockLock</li></ol></nav>
+  <div class="guide-layout">
+  <article class="guide-article" aria-labelledby="guide-title">
+    <header>
+      <p class="eyebrow">Usage guides · DockLock v1.2.1</p>
+      <h1 id="guide-title" class="guide-title">How to Keep Your Mac Awake with DockLock</h1>
+      <p class="guide-lead">For a long desktop task that needs a visible, active session, DockLock offers an optional “Prevent Automatic Screen Lock” menu item. It is off by default, works without moving the pointer, and is not a way to bypass the Mac’s lock screen.</p>
+      <p class="guide-meta">By Greencat · Applies to DockLock v1.2.1</p>
+    </header>
+    <figure class="guide-figure">
+      <img src="/images/docklock-menu-en.png" width="695" height="289" alt="Cropped English DockLock native menu showing the current Dock display, single-display hint, Prevent Automatic Screen Lock, Launch at Login and language controls." loading="lazy" decoding="async">
+      <figcaption>Actual v1.2.1 menu; display names and checkmarks are local settings; cropped screenshot (not illustration). The screenshot documents one configured Mac. If keep-awake is checked, that is a local saved preference; the first-start default is off.</figcaption>
+    </figure>
+    <section id="purpose" aria-labelledby="purpose-title">
+      <h2 id="purpose-title">What the optional toggle does</h2>
+      <p>“Prevent Automatic Screen Lock” asks macOS to keep the display awake and declares user activity to reduce idle screen-saver interruptions while DockLock is running in an active session. It does not jiggle the mouse, type keys, or change your system power and lock-screen preferences.</p><p>This can help when a screen-driven AI agent or another desktop workflow needs the session to remain visible during a task. It is not needed just because you want to lock the Dock to a monitor: display selection and keep-awake mode are independent features.</p><div class="guide-note"><p><strong>First-start default: off.</strong> Turn it on only when needed. A checked item in the screenshot is a saved setting on the capture machine, not the default for a new user.</p></div>
+    </section>
+    <section id="enable" aria-labelledby="enable-title">
+      <h2 id="enable-title">Enable it for a specific task</h2>
+      <ol><li><strong>Launch the installed DockLock v1.2.1.</strong> If you have not installed it, open the DMG, drag the app to Applications and launch that copy. The current download is for Apple Silicon (arm64), with a macOS 13.0 minimum build target.</li><li><strong>Open the menu bar icon.</strong> Click “Prevent Automatic Screen Lock” once. A checkmark means the preference is enabled; if the menu adds “Paused” or “Not active”, read that status before relying on it.</li><li><strong>Leave the Mac in its active session.</strong> Check the behavior on your own macOS version and workplace policy before leaving a long task unattended. The menu state is not evidence that every possible automatic-lock scenario has been prevented.</li><li><strong>Turn it off when the task finishes.</strong> Click the same item again, or choose “Quit DockLock”. Then lock the Mac manually if you are leaving.</li></ol><p>If the app menus are in Chinese, use “语言 / Language” → “English”. The equivalent Chinese toggle is “防止自动锁屏”.</p>
+    </section>
+    <section id="permissions" aria-labelledby="permissions-title">
+      <h2 id="permissions-title">Permissions are independent</h2>
+      <p>Keep-awake mode itself needs no Accessibility permission. It uses macOS power-management requests rather than cursor motion. You can use it without granting the permission needed for secondary-display Dock protection and automatic Dock relocation.</p><p>DockLock may still prompt for Accessibility when it starts because of its Dock-related functions. That is a separate request, not a prerequisite for this toggle. If you only want keep-awake mode, do not assume you must grant unrelated access.</p><p><strong>DockLock does not grant permissions to an AI agent.</strong> A screen-driven tool may separately need Screen Recording, Accessibility, Automation or other access according to its own design. Configure and review those permissions for that tool. Keeping a display awake neither authorizes another app to view or control it nor makes an unattended workflow safe.</p>
+    </section>
+    <section id="stop" aria-labelledby="stop-title">
+      <h2 id="stop-title">Stopping, restarting and saved preferences</h2>
+      <p>The enabled preference is saved for the current user. If you quit while it is enabled, the running keep-awake requests are released, but the preference remains enabled: launching DockLock again restores it when the session is active. If you do not want that on the next launch, turn the toggle off before quitting.</p><p>Turning the toggle off or quitting releases DockLock’s requests so normal system idle behavior can resume. It does <strong>not</strong> immediately lock the screen, force sleep, or cancel another app’s independent keep-awake request. Use the Mac’s lock or sleep controls when you need an immediate action.</p><p>“Launch at Login” is a separate menu option. Enabling it does not change the first-start keep-awake default, but a previously saved enabled preference can be restored when the app launches at login.</p>
+    </section>
+    <section id="status" aria-labelledby="status-title">
+      <h2 id="status-title">Understand paused and failed states</h2>
+      <ul><li><strong>Paused:</strong> DockLock suspends keep-awake requests when the session is inactive or when it receives lock/sleep notifications. It attempts to resume the saved enabled preference after you return to an active session. It does not unlock the Mac for you.</li><li><strong>Not active:</strong> the preference may be enabled while the request is not working, for example after a background refresh failure. Turn the toggle off and on to retry, and check the result instead of assuming a checkmark is sufficient.</li><li><strong>Could not turn off:</strong> if releasing a request fails, the menu can show a retry message. Click it to retry stopping the request.</li><li><strong>Enable error:</strong> if macOS denies a manual start, DockLock shows an error. Do not treat that attempt as successful; try again later and confirm the menu state.</li></ul><p>Lock-state detection includes undocumented macOS notifications and session-state data, so pause/resume and screen-saver behavior need real-machine checks on each system version. A power assertion being present is not the same as a complete lock-screen test.</p>
+    </section>
+    <section id="limits" aria-labelledby="limits-title">
+      <h2 id="limits-title">Security, sleep and energy limits</h2>
+      <ul><li><strong>Manual lock stays yours:</strong> use Control–Command–Q to lock the Mac when leaving. DockLock cannot unlock an already locked session and is not intended to defeat manual locking.</li><li><strong>Sleep and lid behavior still apply:</strong> do not rely on the toggle to override manual sleep, closing a laptop lid, or other system conditions that force sleep.</li><li><strong>Security policy takes priority:</strong> managed-device or organizational rules can impose locking. Do not use DockLock as a workaround for those requirements.</li><li><strong>More energy use:</strong> keeping the display lit increases power consumption, particularly on battery. Enable it only for the duration you need, and turn it off or lock the Mac when you leave.</li></ul><p>For a first check, use a short supervised session and observe your screen saver, idle display behavior and manual lock. Recheck after macOS upgrades or policy changes. Keep-awake mode can reduce interruptions; it cannot guarantee that the Mac will never lock or that a desktop agent will finish successfully.</p>
+    </section>
+    <aside class="guide-related" aria-labelledby="related-title">
+      <h2 id="related-title">Continue reading</h2>
+      <p><a href="/en/guides/lock-dock-to-one-monitor/">How to Lock the Mac Dock to One Monitor</a></p>
+      <p><a href="/en/">Return to the DockLock home page</a> · <a href="/en/#install">Installation</a></p>
+      <div class="guide-download"><a class="button primary" href="https://github.com/paarai/docklock/releases/download/v1.2.1/DockLock-1.2.1.dmg">Download DMG v1.2.1 <span aria-hidden="true">↓</span></a><a href="https://github.com/paarai/docklock/releases/tag/v1.2.1">v1.2.1 release notes</a></div>
+    </aside>
+  </article>
+  <nav class="guide-toc" aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol>
+      <li><a href="#purpose">What the optional toggle does</a></li>
+      <li><a href="#enable">Enable it for a specific task</a></li>
+      <li><a href="#permissions">Permissions are independent</a></li>
+      <li><a href="#stop">Stopping, restarting and saved preferences</a></li>
+      <li><a href="#status">Understand paused and failed states</a></li>
+      <li><a href="#limits">Security, sleep and energy limits</a></li>
+    </ol>
+  </nav>
+  </div>
+</main>
+<footer class="footer wrap"><a class="brand" href="/en/"><img src="/favicon.svg" width="26" height="26" alt=""><span>DockLock</span></a><p>© 2026 Greencat · Made for multi-display work</p><div><a href="/en/#privacy">Privacy</a><a href="https://github.com/paarai/docklock">GitHub ↗</a></div></footer>
+</body>
+</html>

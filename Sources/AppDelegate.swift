@@ -16,6 +16,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var lastAXOK = false
     private var wrongSince: Date?
     private var lastRelocate = Date.distantPast
+    private let moveCoordinator = DockMoveCoordinator()
+    private var isTerminating = false
+    private var moveDisplayHidden = false
+    private lazy var moveCursorVisibility = CursorVisibility(hide: { [weak self] in
+        NSCursor.hide()
+        // CG 的 display 参数被忽略,只获取一次全局隐藏计数。
+        self?.moveDisplayHidden = CGDisplayHideCursor(CGMainDisplayID()) == .success
+    }, show: { [weak self] in
+        NSCursor.unhide()
+        if self?.moveDisplayHidden == true {
+            let result = CGDisplayShowCursor(CGMainDisplayID())
+            if result != .success {
+                FileHandle.standardError.write("[DockLock] 恢复光标失败: \(result.rawValue)\n".data(using: .utf8)!)
+            }
+            self?.moveDisplayHidden = false
+        }
+    })
 
     // MARK: 生命周期
 
@@ -82,6 +99,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applicationWillTerminate(_ note: Notification) {
+        isTerminating = true
+        moveCoordinator.cancel()
+        moveCursorVisibility.setHidden(false)
         monitorTimer?.invalidate()
         keepAwake.stop()
         engine.stop()
@@ -94,6 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func suspendKeepAwake() {
+        moveCoordinator.cancel()  // 锁屏/睡眠时停止继续注入,由事务完成路径释放光标。
         keepAwakeSuspended = true
         keepAwake.stop()
     }
@@ -136,7 +157,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    @objc private func screensChanged() { DispatchQueue.main.async { self.apply(force: true) } }
+    @objc private func screensChanged() {
+        DispatchQueue.main.async {
+            // 屏幕或会话变化使当前注入快照失效,由原事务统一清理。
+            self.moveCoordinator.cancel()
+            self.apply(force: true)
+        }
+    }
 
     // MARK: 全局快捷键 ⌃⌥⌘D 打开菜单
 
@@ -210,6 +237,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func poll() {
+        guard !isTerminating else { return }
+        if moveCoordinator.isMoving {
+            // 方向/拓扑变更取消旧快照,但不能在注入中重开 tap 或重启 Dock。
+            if DockState.prefs() != lastPrefs || Screens.all() != lastScreens {
+                moveCoordinator.cancel()
+            }
+            return
+        }
         let screens = Screens.all()
         let prefs = DockState.prefs()
         let dockScreen = DockState.display(on: screens)
@@ -263,6 +298,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func apply(force: Bool) {
+        guard !isTerminating else { return }
+        if moveCoordinator.isMoving {
+            engine.stop()
+            updateStatusIcon()
+            return
+        }
         lastPrefs = DockState.prefs()
         lastScreens = Screens.all()
         let prefs = lastPrefs!
@@ -393,9 +434,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// 锁定目标切换(用户唯一操作入口)。锁定机制全自动,用户不感知:
     /// 主屏目标 → 系统级总闸自动开启(零权限),Dock 重启即落主屏 = 锁定完成;
-    /// 副屏目标 → 总闸自动关闭(总闸只能固定主屏),由边缘钳制保护,挪屏优先合成 sweep,
-    ///            失败则引导用户用真实鼠标贴目标屏底边(新版 macOS 限制合成输入召唤 Dock)。
+    /// 副屏目标 → 总闸自动关闭(总闸只能固定主屏),由边缘钳制保护,优先 HID 注入,
+    ///            再用 sweep,失败引导真实鼠标贴目标屏的 Dock 方向边缘。
     func switchLockTarget(to key: String) {
+        guard !isTerminating else { return }
+        // 连续选屏保留最后一次请求;必须等旧事务恢复光标/tap后再开始。
+        if moveCoordinator.deferSelectionIfMoving(key) { return }
         let wasLocked = DockSwitchGuard.isLocked()
         let originalCursor = CGEvent(source: nil)?.location ?? .zero
         UserDefaults.standard.set(key, forKey: "lockScreenKey")
@@ -429,30 +473,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         moveDockToTarget(target, waitForRestart: waitForRestart, originalCursor: originalCursor)
     }
 
-    // MARK: 光标无感化(NSCursor 状态在光标跨屏时会被系统重置——双机制叠加+注入中补隐)
+    // MARK: 单一挪屏事务与成对光标隐藏
 
-    private var stealthActive = false
-
-    private func hideCursorEverywhere() {
-        NSCursor.hide()
-        for s in NSScreen.screens {
-            if let n = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
-                CGDisplayHideCursor(CGDirectDisplayID(n.uint32Value))
-            }
-        }
-    }
-
-    private func showCursorEverywhere() {
-        NSCursor.unhide()
-        for s in NSScreen.screens {
-            if let n = s.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber {
-                CGDisplayShowCursor(CGDirectDisplayID(n.uint32Value))
-            }
-        }
-    }
-
-    /// 挪 Dock 到目标屏:IOHIDPostEvent 硬件注入为主,合成 sweep 兜底,失败引导真实鼠标。
-    /// 光标无感化:双机制隐藏 + 注入中补隐(跨屏重置防御) + 完成后主线程 warp 原位还原。
+    /// IOHIDPostEvent → sweep → 手动引导;任何出口先统一恢复资源。
+    /// hide/show 是计数资源,不能定时重复 hide 或按屏幕循环获取。
     private func moveDockToTarget(_ target: ScreenInfo, waitForRestart: Bool, originalCursor: CGPoint) {
         guard TapEngine.accessibilityGranted(prompt: false) else {
             let alert = NSAlert()
@@ -466,34 +490,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
             return
         }
-        let wasRunning = TapEngine.shared.isRunning
-        TapEngine.shared.stop()
+        let session = moveCoordinator.begin()
+        let screens = Screens.all()                 // AppKit 屏幕快照只在主线程读取。
+        let orientation = DockState.prefs().orientation
+        engine.stop()
+        moveCursorVisibility.setHidden(true)       // 同步获取,后台开始前已经隐藏。
         DispatchQueue.global().async {
-            if waitForRestart { Self.waitForDockReady(timeout: 2.5) }   // 新 Dock 就绪即注入,不固定死等
-            DispatchQueue.main.async {
-                self.stealthActive = true
-                self.hideCursorEverywhere()
-                // 注入中每 0.35s 补隐(光标跨屏/事件流可能重置可见性;stealthActive 防止晚到的补隐盖掉还原)
-                for delay in [0.35, 0.7, 1.05, 1.4] {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                        if self.stealthActive { self.hideCursorEverywhere() }
-                    }
-                }
+            if waitForRestart {
+                Self.waitForDockReady(timeout: 2.5, isCancelled: { session.isCancelled })
             }
-            usleep(150_000)                                             // 等 hide 生效
-            // 主路径:IOHIDPostEvent 硬件级注入(短压+结果验证,未成自动补一轮)
-            var moved = HIDEventPoster.moveDockToEdge(of: target, orientation: DockState.prefs().orientation)
-            if !moved {
-                // 兜底:合成 sweep(旧路径,新版 macOS 大概率无效,保留防退化)
-                AppDelegate.sweep(to: CGPoint(x: target.cgBounds.midX, y: target.cgBounds.maxY - 2))
-                moved = DockState.display(on: Screens.all())?.id == target.id
+            var moved = false
+            if !session.isCancelled {
+                moved = HIDEventPoster.moveDockToEdge(of: target, orientation: orientation,
+                                                     screens: screens, isCancelled: { session.isCancelled })
             }
+            if !moved && !session.isCancelled {
+                // 保留旧 sweep 兜底,但取消后的旧请求不得继续移动光标。
+                AppDelegate.sweep(to: HIDEventPoster.edgePoint(of: target, orientation: orientation),
+                                  isCancelled: { session.isCancelled })
+                moved = DockState.display(on: screens)?.id == target.id
+            }
+            let didMove = moved
             DispatchQueue.main.async {
-                self.stealthActive = false
-                CGWarpMouseCursorPosition(originalCursor)               // 光标原位还原(主线程,不产生事件)
-                self.showCursorEverywhere()
-                if wasRunning { self.apply(force: true) }               // 恢复钳制
-                if !moved {
+                guard self.moveCoordinator.current === session else { return }
+                if !self.isTerminating { CGWarpMouseCursorPosition(originalCursor) }
+                self.moveCursorVisibility.setHidden(false)
+                let pending = self.moveCoordinator.finish(session)
+                guard !self.isTerminating else { return }
+                self.apply(force: true)             // 按最新屏幕/偏好重建,不恢复旧快照。
+                if let pending {
+                    self.switchLockTarget(to: pending)
+                } else if !didMove && !session.isCancelled {
                     let a = NSAlert()
                     a.messageText = L10n.text("move.manualTitle")
                     a.informativeText = L10n.text("move.manualBody", target.name)
@@ -507,9 +534,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// 等待重启后的 Dock 就绪:进程存活 + layer-20 窗口可读即视为就绪,再给 250ms 稳定。
     /// 注意:不以「pid 更换」为判据——killall 与重拉之间采样时机不定,若新 Dock 已起
     /// 则 pid 比较恒假,会白等满超时(2026-11-28 自查发现的时序缺陷,已修)。
-    private static func waitForDockReady(timeout: Double) {
+    private static func waitForDockReady(timeout: Double, isCancelled: () -> Bool = { false }) {
         let t0 = Date()
-        while Date().timeIntervalSince(t0) < timeout {
+        while !isCancelled() && Date().timeIntervalSince(t0) < timeout {
             usleep(100_000)
             if DockState.pid() != 0 && DockState.windowFrame() != nil {
                 usleep(250_000)   // 窗口已出,再给首帧一点稳定时间
@@ -545,15 +572,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    static func sweep(to p: CGPoint) {
+    static func sweep(to p: CGPoint, isCancelled: () -> Bool = { false }) {
+        guard !isCancelled() else { return }
         let start = CGEvent(source: nil)?.location ?? p
         for i in 1...14 {
+            guard !isCancelled() else { return }
             let t = CGFloat(i) / 14.0
             let q = CGPoint(x: start.x + (p.x - start.x) * t, y: start.y + (p.y - start.y) * t)
             CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: q, mouseButton: .left)?.post(tap: .cghidEventTap)
             usleep(30_000)
         }
         for _ in 0..<6 {
+            guard !isCancelled() else { return }
             CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
             usleep(150_000)
         }
