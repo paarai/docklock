@@ -9,7 +9,7 @@ Keep the macOS Dock on the display you choose.
 - **Launch at Login**: start DockLock when you sign in.
 - **语言 / Language**: choose Follow System, 简体中文 or English. Your choice is remembered and takes effect without restarting DockLock.
 
-If automatic relocation fails, hold your real mouse pointer at the bottom edge of the target display for 2 seconds, as prompted by the app.
+If automatic relocation fails, hold your real mouse pointer at the target display's Dock-side edge for 2 seconds, as prompted by the app. The main-display system switch is read only when Dock starts; a saved switch is not proof that the running Dock has loaded it.
 
 The global shortcut **Control–Option–Command–D** opens the menu.
 

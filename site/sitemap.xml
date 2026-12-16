@@ -12,4 +12,28 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://docklock.greencat.cc/en/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://docklock.greencat.cc/"/>
   </url>
+  <url>
+    <loc>https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://docklock.greencat.cc/en/guides/lock-dock-to-one-monitor/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/"/>
+  </url>
+  <url>
+    <loc>https://docklock.greencat.cc/guides/keep-mac-awake/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://docklock.greencat.cc/guides/keep-mac-awake/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://docklock.greencat.cc/en/guides/keep-mac-awake/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://docklock.greencat.cc/guides/keep-mac-awake/"/>
+  </url>
+  <url>
+    <loc>https://docklock.greencat.cc/en/guides/lock-dock-to-one-monitor/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://docklock.greencat.cc/en/guides/lock-dock-to-one-monitor/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://docklock.greencat.cc/guides/lock-dock-to-one-monitor/"/>
+  </url>
+  <url>
+    <loc>https://docklock.greencat.cc/en/guides/keep-mac-awake/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-CN" href="https://docklock.greencat.cc/guides/keep-mac-awake/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://docklock.greencat.cc/en/guides/keep-mac-awake/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://docklock.greencat.cc/guides/keep-mac-awake/"/>
+  </url>
 </urlset>

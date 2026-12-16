@@ -3,7 +3,9 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 cd "$ROOT"
-TEST_APP="$ROOT/build/localization-check/LocalizationTests.app"
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/docklock-localization-tests.XXXXXX")
+TEST_APP="$WORK/LocalizationTests.app"
+printf 'Evidence directory: %s\n' "$WORK"
 mkdir -p "$TEST_APP/Contents/MacOS" "$TEST_APP/Contents/Resources"
 cp Info.plist "$TEST_APP/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable LocalizationTests' "$TEST_APP/Contents/Info.plist"
@@ -14,5 +16,6 @@ swiftc -parse-as-library -module-name DockLockLocalizationTests \
     -o "$TEST_APP/Contents/MacOS/LocalizationTests" \
     Sources/AppDelegate.swift Sources/DockState.swift Sources/Engines.swift \
     Sources/HIDEventPoster.swift Sources/KeepAwake.swift Sources/Localization.swift \
+    Sources/CursorVisibility.swift Sources/DockMoveCoordinator.swift \
     Tests/LocalizationTests.swift
 "$TEST_APP/Contents/MacOS/LocalizationTests"

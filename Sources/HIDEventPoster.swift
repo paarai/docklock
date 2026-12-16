@@ -26,63 +26,75 @@ enum HIDEventPoster {
         IOOptionBits        // options
     ) -> kern_return_t
 
-    private static func packPoint(_ p: CGPoint) -> UInt32 {
-        UInt32(UInt16(clamping: Int(p.x))) | (UInt32(UInt16(clamping: Int(p.y))) << 16)
+    /// IOGPoint 为两个 SInt16;先限制有符号范围,再保留二补码位模式。
+    /// 在转 Int 前检查有限值,避免无效坐标使注入线程崩溃。
+    static func packPoint(_ p: CGPoint) -> UInt32? {
+        guard p.x.isFinite, p.y.isFinite else { return nil }
+        func bits(_ value: CGFloat) -> UInt16 {
+            let clipped = min(max(value, CGFloat(Int16.min)), CGFloat(Int16.max))
+            return UInt16(bitPattern: Int16(Int(clipped)))
+        }
+        return UInt32(bits(p.x)) | (UInt32(bits(p.y)) << 16)
     }
 
     private static let post: PostFn? = handle
         .flatMap { dlsym($0, "IOHIDPostEvent") }
         .map { unsafeBitCast($0, to: PostFn.self) }
 
-    private static var connect: io_connect_t = 0
     private static let kRel = IOOptionBits(4)            // kIOHIDSetRelativeCursorPosition
     private static let kAbs = IOOptionBits(2)            // kIOHIDSetCursorPosition
     private static let kHIDMgr = IOOptionBits(8)         // kIOHIDPostHIDManagerEvent
     private static let kMouseMoved: UInt32 = 5           // NX_MOUSEMOVED
     private static let kEventDataVersion: UInt32 = 2     // kNXEventDataVersion
 
-    private static func openConnection() -> Bool {
-        guard connect == 0 else { return true }
-        guard let post = post else { return false }
-        _ = post
+    private static func openConnection() -> io_connect_t? {
+        guard post != nil else { return nil }
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOHIDSystem"))
-        guard service != 0 else { return false }
+        guard service != 0 else { return nil }
+        defer { IOObjectRelease(service) }
         var conn: io_connect_t = 0
         guard IOServiceOpen(service, mach_task_self_, 1 /* kIOHIDParamConnectType */, &conn) == KERN_SUCCESS else {
-            IOObjectRelease(service)
-            return false
+            return nil
         }
-        IOObjectRelease(service)
-        connect = conn
-        return true
-    }
-
-    private static func closeConnection() {
-        if connect != 0 { IOServiceClose(connect); connect = 0 }
+        return conn
     }
 
     /// 单发 NX_MOUSEMOVED(dx,dy 增量;NXEventData 48B 缓冲,仅写 offset 0/4,其余零)
-    private static func post(dx: Int32, dy: Int32, location: CGPoint, options: IOOptionBits) -> Bool {
-        guard let fn = post else { return false }
+    private static func post(connection: io_connect_t, dx: Int32, dy: Int32, location: CGPoint, options: IOOptionBits) -> Bool {
+        guard let fn = post, let point = packPoint(location) else { return false }
         var ev = [UInt8](repeating: 0, count: 48)
         ev.withUnsafeMutableBytes { raw in
             raw.storeBytes(of: dx, toByteOffset: 0, as: Int32.self)
             raw.storeBytes(of: dy, toByteOffset: 4, as: Int32.self)
         }
-        var p = packPoint(location)
-        return fn(connect, kMouseMoved, p, &ev, kEventDataVersion, 0, options) == KERN_SUCCESS
+        return ev.withUnsafeBytes { raw in
+            fn(connection, kMouseMoved, point, raw.baseAddress!, kEventDataVersion, 0, options) == KERN_SUCCESS
+        }
     }
 
     private static func cursorPos() -> CGPoint {
         CGEvent(source: nil)?.location ?? .zero
     }
 
+    /// HID 绝对兜底和 sweep 使用同一方向边缘,不把侧边目标误送到底边。
+    static func edgePoint(of target: ScreenInfo, orientation: DockOrientation) -> CGPoint {
+        let b = target.cgBounds
+        switch orientation {
+        case .bottom: return CGPoint(x: b.midX, y: b.maxY - 2)
+        case .top:    return CGPoint(x: b.midX, y: b.minY + 1)
+        case .left:   return CGPoint(x: b.minX + 1, y: b.midY)
+        case .right:  return CGPoint(x: b.maxX - 2, y: b.midY)
+        }
+    }
+
     /// 把 Dock 挪到目标屏:增量流压向目标屏 Dock 方向边缘并持续下压,验证结果。
     /// 调用方需已临时停用边缘钳制(sweep/injection 期间 B1 惯例)并持有辅助功能权限。
     /// 返回是否挪动成功(以 Dock 实际位置为准,docklock-yihui 同款结果验证策略)。
-    static func moveDockToEdge(of target: ScreenInfo, orientation: DockOrientation) -> Bool {
-        guard openConnection() else { return false }
-        defer { closeConnection() }
+    static func moveDockToEdge(of target: ScreenInfo, orientation: DockOrientation,
+                               screens: [ScreenInfo], isCancelled: () -> Bool = { false }) -> Bool {
+        guard !isCancelled(), let connection = openConnection() else { return false }
+        // 连接属于本次调用,不能由另一请求的 defer 关闭。
+        defer { IOServiceClose(connection) }
 
         // 目标屏 Dock 方向边缘内侧 40px 起点 + 朝边缘的增量方向
         let b = target.cgBounds
@@ -94,35 +106,33 @@ enum HIDEventPoster {
         case .left:   start = CGPoint(x: b.minX + 40, y: b.midY); ddx = -8; ddy = 0
         case .right:  start = CGPoint(x: b.maxX - 40, y: b.midY); ddx = 8;  ddy = 0
         }
+        guard !isCancelled() else { return false }
         CGWarpMouseCursorPosition(start)
         usleep(120_000)
 
         // 压向边缘(最多 12 发 × 8px,增量流由 WindowServer 推进真实光标)
         for _ in 0..<12 {
-            _ = post(dx: ddx, dy: ddy, location: cursorPos(), options: kRel)
+            guard !isCancelled() else { return false }
+            _ = post(connection: connection, dx: ddx, dy: ddy, location: cursorPos(), options: kRel)
             usleep(20_000)
         }
         // 贴边短压 ~0.68s/轮(dwell 触发实测 ~0.3s 足够),每轮验证,未成自动补一轮
         for _ in 0..<2 {
             for _ in 0..<45 {
-                _ = post(dx: ddx / 4, dy: ddy / 4, location: cursorPos(), options: kRel)
+                guard !isCancelled() else { return false }
+                _ = post(connection: connection, dx: ddx / 4, dy: ddy / 4, location: cursorPos(), options: kRel)
                 usleep(15_000)
             }
-            if DockState.display(on: Screens.all())?.id == target.id { return true }
+            if !isCancelled() && DockState.display(on: screens)?.id == target.id { return true }
         }
 
         // 变体 B 兜底:绝对定位直指边缘行 + 增量 + 同时发 HIDManager 事件
-        let edge: CGPoint
-        switch orientation {
-        case .bottom: edge = CGPoint(x: b.midX, y: b.maxY - 2)
-        case .top:    edge = CGPoint(x: b.midX, y: b.minY + 1)
-        case .left:   edge = CGPoint(x: b.minX + 1, y: b.midY)
-        case .right:  edge = CGPoint(x: b.maxX - 2, y: b.midY)
-        }
+        let edge = edgePoint(of: target, orientation: orientation)
         for _ in 0..<60 {
-            _ = post(dx: ddx / 4, dy: ddy / 4, location: edge, options: kAbs | kHIDMgr)
+            guard !isCancelled() else { return false }
+            _ = post(connection: connection, dx: ddx / 4, dy: ddy / 4, location: edge, options: kAbs | kHIDMgr)
             usleep(15_000)
         }
-        return DockState.display(on: Screens.all())?.id == target.id
+        return !isCancelled() && DockState.display(on: screens)?.id == target.id
     }
 }

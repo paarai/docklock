@@ -1,3 +1,5 @@
+> **v1.2.2 pre-release source / 预发布源码:** this branch contains the reviewed fixes, but new installed-app physical Dock/lock/sleep/hot-plug workflows are not fully validated. Stable v1.2.1 remains the default. [Pre-release notes](docs/prerelease-v1.2.2.md).
+
 # DockLock
 
 [English](README.md) · [简体中文](README.zh-CN.md)

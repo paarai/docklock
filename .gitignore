@@ -17,3 +17,9 @@ cert/
 !.env.example
 *.xcuserstate
 xcuserdata/
+__pycache__/
+
+# Local-only helpers operate the maintainer's installed app.
+Tests/InstalledAppTests.swift
+Tests/InstalledLocalizationTests.swift
+Tests/CaptureAppMenuScreenshots.swift

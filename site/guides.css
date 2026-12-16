@@ -1,0 +1,37 @@
+/* Article-only layout; shared colors, theme behavior and navigation remain in style.css/app.js. */
+.guide-page .header nav{gap:20px}
+.guide-wrap{width:min(1120px,calc(100% - 80px));margin-inline:auto}
+.guide-breadcrumbs{padding-block:24px;color:var(--muted);font-size:14px}
+.guide-breadcrumbs ol{display:flex;flex-wrap:wrap;gap:8px 12px;list-style:none;padding:0;margin:0}
+.guide-breadcrumbs li+li::before{content:"/";margin-right:12px;color:var(--muted)}
+.guide-breadcrumbs a,.guide-article a:not(.button),.guide-toc a,.guide-related a{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.guide-layout{display:grid;grid-template-columns:minmax(0,760px) minmax(180px,1fr);gap:56px;align-items:start;padding-bottom:72px}
+.guide-article{min-width:0;font-size:17px;line-height:1.9;overflow-wrap:anywhere}
+.guide-article .eyebrow{margin-bottom:16px}
+.guide-page .guide-title{font-size:clamp(32px,3.4vw,48px);line-height:1.22;letter-spacing:-1px;margin-bottom:24px}
+.guide-lead{font-size:19px;color:var(--muted);line-height:1.8;margin-bottom:20px}
+.guide-meta{font-size:14px;color:var(--muted)}
+.guide-article section{margin-top:42px;scroll-margin-top:28px}
+.guide-article h2{font-size:27px;line-height:1.4;letter-spacing:-.4px;margin:0 0 18px}
+.guide-article h3{font-size:20px;line-height:1.5;margin:24px 0 10px}
+.guide-article p{margin:0 0 18px}
+.guide-article ul,.guide-article ol{padding-left:26px;margin:0 0 22px}
+.guide-article li{padding-left:4px;margin-bottom:12px}
+.guide-article li p{margin:8px 0 0}
+.guide-article strong{font-weight:700}
+.guide-note{border-left:3px solid var(--green);padding:18px 22px;background:var(--accent-soft);border-radius:0 10px 10px 0;margin:24px 0}
+.guide-note p:last-child{margin-bottom:0}
+.guide-figure{margin:28px 0;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.guide-figure img{display:block;max-width:100%;height:auto;margin-inline:auto;border-radius:8px}
+.guide-figure figcaption{font-size:14px;line-height:1.7;color:var(--muted);margin-top:18px}
+.guide-toc{position:sticky;top:28px;padding:22px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:14px;line-height:1.7}
+.guide-toc h2{font-size:16px;margin:0 0 14px}
+.guide-toc ol{padding-left:20px;margin:0}
+.guide-toc li{margin:10px 0}
+.guide-related{margin-top:42px;padding:24px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.guide-related h2{font-size:22px}
+.guide-related p:last-child{margin-bottom:0}
+.guide-download{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-top:24px}
+@media(max-width:900px){.guide-layout{grid-template-columns:minmax(0,1fr);gap:28px}.guide-toc{position:static;grid-row:1}.guide-toc ol{display:flex;flex-wrap:wrap;gap:8px 28px}.guide-toc li{margin:0}.guide-layout{padding-bottom:48px}.guide-page .header{align-items:flex-start}}
+@media(max-width:600px){.guide-wrap{width:calc(100% - 36px)}.guide-page .header{flex-direction:column;gap:18px}.guide-page .header nav{gap:14px}.guide-article{font-size:16px;line-height:1.85}.guide-page .guide-title{font-size:32px;letter-spacing:-.5px}.guide-lead{font-size:17px}.guide-article h2{font-size:24px}.guide-breadcrumbs{font-size:13px}.guide-figure{padding:16px}.guide-note,.guide-related{padding:18px}.guide-toc ol{display:block}.guide-toc li{margin:8px 0}}
+@media print{.guide-page .header,.guide-page .footer,.guide-toc,.skip{display:none}.guide-wrap{width:100%}.guide-layout{display:block;padding:0}.guide-article{font-size:11pt}.guide-page .guide-title{font-size:25pt}.guide-figure{break-inside:avoid}.guide-article a:not(.button){text-decoration:underline}}

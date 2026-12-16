@@ -15,6 +15,11 @@ struct LocalizationTests {
         let zh = Bundle(path: root.path(forResource: "zh-Hans", ofType: "lproj")!)!
         let english = try table(en), chinese = try table(zh)
         precondition(english.count == 28 && Set(english.keys) == Set(chinese.keys))
+        // 落盘键不是运行中 Dock 已加载的证据,状态文案不能误报。
+        precondition(english["dock.systemLocked"] == " · System switch configured")
+        precondition(chinese["dock.systemLocked"] == " · 已设置系统总闸")
+        precondition(english["move.manualBody"]!.contains("Dock-side edge"))
+        precondition(chinese["move.manualBody"]!.contains("Dock 方向"))
         for bundle in [en, zh] {
             for (key, expected) in try table(bundle) {
                 precondition(!expected.isEmpty)

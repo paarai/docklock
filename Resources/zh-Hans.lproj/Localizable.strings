@@ -1,5 +1,5 @@
 "dock.current" = "Dock 当前在「%@」";
-"dock.systemLocked" = " · 已系统级锁定";
+"dock.systemLocked" = " · 已设置系统总闸";
 "display.single" = "仅一块显示器,无需锁定";
 "display.mainSuffix" = " (主屏)";
 "menu.lockTo" = "锁定到";
@@ -22,7 +22,7 @@
 "awake.errorTitle" = "无法开启防自动锁屏";
 "awake.errorBody" = "系统拒绝了保持唤醒请求(错误码 %d)。请稍后重试。";
 "move.title" = "把 Dock 挪到「%@」";
-"move.permission" = "需要「辅助功能」权限才能自动挪动 Dock。\n授权后重新选择一次锁定屏即可;也可手动把鼠标贴住目标屏底部停留 2 秒。";
+"move.permission" = "需要「辅助功能」权限才能自动挪动 Dock。\n授权后重新选择一次锁定屏即可;也可手动把鼠标贴住目标屏的 Dock 方向边缘停留 2 秒。";
 "move.manualTitle" = "请手动完成最后一步";
-"move.manualBody" = "把真实鼠标贴住「%@」最底部停留 2 秒,Dock 会自动过去。\n(新版 macOS 限制了合成鼠标召唤 Dock)";
+"move.manualBody" = "把真实鼠标贴住「%@」的 Dock 方向屏幕边缘停留 2 秒,Dock 会自动过去。\n(新版 macOS 限制了合成鼠标召唤 Dock)";
 "login.errorTitle" = "开机自启设置失败";
