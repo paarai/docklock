@@ -430,6 +430,111 @@ struct DiskCleanupTests {
             try require(enumerated.items.isEmpty && enumerated.truncated && enumerated.skippedCount == 50_000, "Enumeration cap: \(enumerated.skippedCount)")
         }
 
+        run("four risk tiers and exact protected/sensitive path exclusion") {
+            try require(DiskCleanupRisk.allCases.map { $0.rawValue } == [1, 2, 3, 4], "Risk raw values")
+            try require(DiskCleanupRisk.allCases.map { $0.localizationKey } == ["cleanup.risk.1", "cleanup.risk.2", "cleanup.risk.3", "cleanup.risk.4"], "Risk localization")
+            for scope in DiskCleanupScope.allCases {
+                try require(scope.maximumRisk.rawValue == scope.rawValue, "Scope risk")
+                try require(DiskCleanupPolicy.roots(for: scope).allSatisfy { $0.risk.rawValue <= scope.rawValue }, "Scope overflow")
+            }
+            try require(DiskCleanupPolicy.roots(for: .routine).map { $0.relativePath } == ["Library/Logs"], "Routine roots")
+            try require(!DiskCleanupPolicy.roots(for: .lowRisk).contains { $0.category == .downloads }, "Default Downloads")
+            let denied: [(DiskCleanupCategory, String)] = [
+                (.development, "Library/Developer/Xcode/Archives/a.zip"),
+                (.development, "Library/Developer/Xcode/DeviceSupport/a"),
+                (.development, "Library/Developer/CoreSimulator/Devices/a"),
+                (.tools, ".colima/default/diff"), (.tools, ".m2/repository/a.jar"),
+                (.tools, ".gradle/caches/a.jar"), (.tools, ".cache/unknown/a"),
+                (.caches, "Library/Containers/a"), (.caches, "Library/Application Support/a"),
+                (.caches, "Documents/a"), (.caches, "Pictures/a"), (.caches, ".Trash/a"),
+                (.caches, "/Library/Caches/a"), (.caches, "Library/Caches/../a"),
+                (.caches, "Library/Caches//a"), (.caches, "Library/Caches/Docker/data"),
+                (.caches, "Library/Caches/state.sqlite-wal"), (.caches, "Library/Caches/id_rsa"),
+                (.downloads, "Downloads/nested/a.zip"), (.downloads, "Downloads/report.pdf")]
+            for (category, path) in denied {
+                try require(DiskCleanupPolicy.risk(category: category, relativePath: path) == .excluded, "Protected path: \(path)")
+            }
+            for ext in ["pem", "KEY", "p8", "p12", "pfx", "db", "sqlite", "sqlite3", "keychain-db"] {
+                try require(!DiskCleanupPolicy.acceptsFile(category: .caches, relativePath: "Library/Caches/secret." + ext), "Sensitive extension")
+            }
+            let unknown = DiskCleanupItem(id: "unknown", url: URL(fileURLWithPath: "/unknown"), category: .caches,
+                                          bytes: 1, modifiedAt: reference, relativePath: "Documents/a")
+            try require(unknown.risk == .excluded && !DiskCleanupPolicy.isMoveAllowed(unknown, allowUserApproved: true), "Tier4 bypass")
+        }
+
+        run("routine only logs, default excludes Downloads, scope changes invalidate authorization") {
+            let home = try fixture("tier-scopes")
+            try file(home, "Library/Logs/old.log")
+            try file(home, "Library/Caches/cache")
+            try file(home, "Downloads/old.zip")
+            let cleanup = engine(home), normal = scan(cleanup)
+            try require(normal.items.count == 2 && !normal.items.contains { $0.category == .downloads }, "Default scope")
+            let routine = cleanup.scan(cancellation: DiskCleanupCancellation(), scope: .routine)
+            try require(routine.items.count == 1 && routine.items[0].risk == .routine, "Routine caches")
+            let stale = cleanup.moveToTrash(normal.items, cancellation: DiskCleanupCancellation())
+            try require(stale.movedCount == 0 && stale.skippedCount == 2 && stale.batchURL == nil, "Stale scope authorization")
+            let broad = cleanup.scan(cancellation: DiskCleanupCancellation(), scope: .userApproved)
+            try require(broad.items.count == 3 && Set(broad.items.map { $0.risk.rawValue }) == [1, 2, 3], "Broad tiers")
+        }
+
+        run("tier3 top-level old installers/archives require consent and preserve risk manifest") {
+            let home = try fixture("tier-downloads")
+            let accepted = ["a.dmg", "b.pkg", "c.zip", "d.tar", "e.gz", "f.tgz", "g.7z", "h.ZIP"]
+            for name in accepted { try file(home, "Downloads/" + name) }
+            for path in ["Downloads/folder/nested.zip", "Downloads/document.pdf", "Downloads/photo.jpg",
+                         "Downloads/key.pem", "Downloads/installer.app/data.zip"] { try file(home, path) }
+            try file(home, "Downloads/recent.zip", modified: reference.timeIntervalSince1970 - day)
+            let cleanup = engine(home)
+            let preview = cleanup.scan(cancellation: DiskCleanupCancellation(), scope: .userApproved)
+            try require(preview.items.map { $0.url.lastPathComponent } == accepted, "Download filtering")
+            try require(preview.items.allSatisfy { $0.risk == .userApproved }, "Download risk")
+            let denied = cleanup.moveToTrash(preview.items, cancellation: DiskCleanupCancellation())
+            try require(denied.movedCount == 0 && denied.skippedCount == accepted.count && denied.batchURL == nil, "No approval")
+            let moved = cleanup.moveToTrash(preview.items, cancellation: DiskCleanupCancellation(), allowUserApproved: true)
+            try require(moved.movedCount == accepted.count && moved.errors.isEmpty, "Approved move: \(moved.errors)")
+            guard let batch = moved.batchURL else { throw FixtureFailure(description: "Download batch missing") }
+            let manifest = try json(batch.appendingPathComponent("manifest.json"))
+            try require((manifest["entries"] as! [[String: Any]]).allSatisfy { $0["risk"] as? Int == 3 }, "Tier3 manifest risk")
+            try require(fm.fileExists(atPath: batch.appendingPathComponent("Downloads/a.dmg").path), "Download hierarchy")
+            try require(fm.fileExists(atPath: home.appendingPathComponent("Downloads/folder/nested.zip").path), "Nested Downloads touched")
+        }
+
+        run("all development/tool roots actually move with complete home-relative hierarchy") {
+            let home = try fixture("tier-tools")
+            let roots = DiskCleanupPolicy.roots(for: .lowRisk).filter { $0.category == .development || $0.category == .tools }
+            for root in roots { try file(home, root.relativePath + "/vendor/deep/payload") }
+            for path in ["Library/Developer/Xcode/Archives/archive.zip", "Library/Developer/Xcode/DeviceSupport/data",
+                         "Library/Developer/CoreSimulator/Devices/data", ".colima/data", ".m2/repository/offline.jar",
+                         ".gradle/caches/offline.jar", "Library/Caches/secret.pem", ".cache/uv/state.db"] { try file(home, path) }
+            let cleanup = engine(home), preview = scan(cleanup)
+            try require(preview.items.count == roots.count && preview.items.allSatisfy { $0.risk == .lowRisk }, "Tool scan")
+            let moved = cleanup.moveToTrash(preview.items, cancellation: DiskCleanupCancellation())
+            try require(moved.movedCount == roots.count && moved.errors.isEmpty, "Tool move: \(moved.errors)")
+            guard let batch = moved.batchURL else { throw FixtureFailure(description: "Tool batch missing") }
+            for root in roots {
+                try require(fm.fileExists(atPath: batch.appendingPathComponent(root.relativePath + "/vendor/deep/payload").path), "Tool hierarchy")
+                try require(fm.fileExists(atPath: home.appendingPathComponent(root.relativePath + "/vendor/deep").path), "Tool parent deleted")
+            }
+            let manifest = try json(batch.appendingPathComponent("manifest.json"))
+            try require((manifest["entries"] as! [[String: Any]]).allSatisfy { $0["risk"] as? Int == 2 }, "Tool manifest risk")
+            try require(fm.fileExists(atPath: home.appendingPathComponent(".cache/uv/state.db").path), "Sensitive database moved")
+        }
+
+        run("missing optional roots silent; intermediate tool ancestors ownership/readability validated") {
+            let home = try fixture("tier-missing")
+            try fm.moveItem(at: home.appendingPathComponent("Library/Caches"), to: home.appendingPathComponent("old-caches"))
+            try fm.moveItem(at: home.appendingPathComponent("Library/Logs"), to: home.appendingPathComponent("old-logs"))
+            let missing = engine(home).scan(cancellation: DiskCleanupCancellation(), scope: .userApproved)
+            try require(missing.items.isEmpty && missing.errors.isEmpty && missing.skippedCount == 0, "Missing roots errors")
+            try file(home, ".cache/uv/deep/old")
+            let ancestor = home.appendingPathComponent(".cache")
+            try require(chmod(ancestor.path, 0) == 0, "Block tool ancestor")
+            defer { _ = chmod(ancestor.path, 0o700) }
+            let denied = scan(engine(home))
+            if getuid() != 0 { try require(denied.items.isEmpty && !denied.errors.isEmpty, "Intermediate ancestor unchecked") }
+            else { print("SKIP detail: UID 0 bypasses fixture ancestor DAC") }
+        }
+
         print("DiskCleanup fixture-only tests: \(passed) PASS, \(failures) FAIL")
         if failures != 0 { exit(1) }
     }

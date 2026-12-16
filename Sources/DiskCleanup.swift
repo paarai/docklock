@@ -1,7 +1,7 @@
 import Foundation
 import Darwin
 
-enum DiskCleanupCategory: String { case caches, logs }
+enum DiskCleanupCategory: String { case caches, logs, development, tools, downloads }
 
 struct DiskCleanupItem: Identifiable {
     let id: String
@@ -10,6 +10,7 @@ struct DiskCleanupItem: Identifiable {
     let bytes: Int64
     let modifiedAt: Date
     let relativePath: String
+    var risk: DiskCleanupRisk { DiskCleanupPolicy.risk(category: category, relativePath: relativePath) }
     fileprivate let snapshot: CleanupSnapshot?
     fileprivate let scanToken: UUID?
 
@@ -106,6 +107,7 @@ fileprivate struct CleanupSnapshot: Equatable {
 
 fileprivate struct CleanupFailure: Error, CustomStringConvertible {
     let description: String
+    var code: Int32? = nil
 }
 
 /// All descriptors remain pinned until the operation finishes. No ancestor is resolved through a symlink.
@@ -176,7 +178,8 @@ fileprivate enum CleanupIO {
                 "photoslibrary", "photolibrary", "xcodeproj", "xcworkspace", "playground"].contains(suffix)
     }
     static func failure(_ operation: String) -> CleanupFailure {
-        CleanupFailure(description: "\(operation): \(String(cString: strerror(errno))) (errno \(errno))")
+        let code = errno
+        return CleanupFailure(description: "\(operation): \(String(cString: strerror(code))) (errno \(code))", code: code)
     }
     static func addBytes(_ lhs: Int64, _ rhs: Int64) -> Int64 {
         let (value, overflow) = lhs.addingReportingOverflow(rhs)
@@ -258,6 +261,7 @@ fileprivate struct CleanupManifest: Encodable {
         let relativePath: String
         let destinationRelativePath: String
         let category: String
+        let risk: Int
         let metadata: CleanupFileStamp
         var status: String
         var error: String?
@@ -303,7 +307,7 @@ final class DiskCleanup {
         return chain
     }
 
-    private func eligible(_ info: stat, parent: Int32, name: String, category: DiskCleanupCategory,
+    private func eligible(_ info: stat, parent: Int32, name: String, category: DiskCleanupCategory, relativePath: String,
                           reference: Date) -> Bool {
         guard (info.st_mode & S_IFMT) == S_IFREG, info.st_uid == getuid(), info.st_nlink == 1,
               info.st_size > 0, info.st_flags & CleanupIO.lockedFlags == 0 else { return false }
@@ -311,18 +315,11 @@ final class DiskCleanup {
         let cutoff = reference.addingTimeInterval(-minimumAge)
         guard cutoff.timeIntervalSince1970.isFinite, metadata.modifiedDate <= cutoff,
               metadata.accessedDate <= cutoff else { return false }
-        if category == .logs && !Self.logName(name) { return false }
+        guard DiskCleanupPolicy.acceptsFile(category: category, relativePath: relativePath) else { return false }
         return faccessat(parent, name, R_OK, 0) == 0
     }
 
-    private static func logName(_ name: String) -> Bool {
-        if name.hasSuffix(".log") || name.hasSuffix(".log.gz") { return true }
-        guard let range = name.range(of: ".log.", options: .backwards) else { return false }
-        let suffix = name[range.upperBound...]
-        return !suffix.isEmpty && suffix.utf8.allSatisfy { $0 >= 48 && $0 <= 57 }
-    }
-
-    func scan(cancellation: DiskCleanupCancellation) -> DiskCleanupScan {
+    func scan(cancellation: DiskCleanupCancellation, scope: DiskCleanupScope = .lowRisk) -> DiskCleanupScan {
         allowed.removeAll()
         var items: [DiskCleanupItem] = []
         var skipped = 0, enumerated = 0
@@ -331,7 +328,7 @@ final class DiskCleanup {
         let token = UUID(), reference = now()
         func report(_ message: String) { if errors.count < 100 { errors.append(message) } }
         func walk(_ fd: Int32, relative: String, category: DiskCleanupCategory,
-                  parents: [CleanupDirectoryStamp], depth: Int) {
+                  parents: [CleanupDirectoryStamp], depth: Int, recursive: Bool) {
             guard !cancellation.isCancelled && !truncated else { return }
             guard depth <= 128 else { skipped += 1; report("Depth limit skipped: \(relative)"); return }
             let duplicate = dup(fd)
@@ -360,6 +357,9 @@ final class DiskCleanup {
                     skipped += 1; report(CleanupIO.failure("stat \(path)").description); continue
                 }
                 if CleanupIO.isDirectory(info) {
+                    guard recursive, DiskCleanupPolicy.acceptsFile(category: category, relativePath: path + "/probe.log") else {
+                        skipped += 1; continue
+                    }
                     let url = home.appendingPathComponent(path)
                     let package = CleanupIO.packageName(name) || ((try? url.resourceValues(forKeys: [.isPackageKey]).isPackage) == true)
                     guard !package, info.st_uid == getuid(), info.st_flags & CleanupIO.lockedFlags == 0 else {
@@ -373,11 +373,11 @@ final class DiskCleanup {
                             skipped += 1; report("Directory changed: \(path)"); continue
                         }
                         walk(child, relative: path, category: category,
-                             parents: parents + [CleanupDirectoryStamp(name: name, info: current)], depth: depth + 1)
+                             parents: parents + [CleanupDirectoryStamp(name: name, info: current)], depth: depth + 1, recursive: recursive)
                     } catch { skipped += 1; report("\(path): \(error)") }
                 } else {
                     errno = 0
-                    if eligible(info, parent: fd, name: name, category: category, reference: reference) {
+                    if eligible(info, parent: fd, name: name, category: category, relativePath: path, reference: reference) {
                         let snapshot = CleanupSnapshot(file: CleanupFileStamp(info), parents: parents)
                         let item = DiskCleanupItem(url: home.appendingPathComponent(path), category: category,
                                                    relativePath: path, snapshot: snapshot, token: token)
@@ -393,17 +393,21 @@ final class DiskCleanup {
         if !cancellation.isCancelled {
             do {
                 let homeChain = try openHome()
-                for category in [DiskCleanupCategory.caches, .logs] {
+                for policyRoot in DiskCleanupPolicy.roots(for: scope) {
                     if cancellation.isCancelled || truncated { break }
-                    let relative = category == .caches ? "Library/Caches" : "Library/Logs"
+                    let relative = policyRoot.relativePath
                     do {
                         let root = try CleanupDirectoryChain(components: homeComponents + relative.split(separator: "/").map(String.init))
                         guard Array(root.stamps.prefix(homeChain.stamps.count)) == homeChain.stamps else {
                             throw CleanupFailure(description: "Home ancestor changed")
                         }
-                        // Also require the Library directory itself to be current-user owned/readable.
-                        for fd in root.descriptors.suffix(2) { try CleanupIO.ownerDirectory(fd) }
-                        walk(root.last, relative: relative, category: category, parents: root.stamps, depth: 0)
+                        // Validate every directory below home, not just the final two components.
+                        for fd in root.descriptors.dropFirst(homeChain.descriptors.count) { try CleanupIO.ownerDirectory(fd) }
+                        walk(root.last, relative: relative, category: policyRoot.category, parents: root.stamps, depth: 0,
+                             recursive: policyRoot.recursive)
+                    } catch let error as CleanupFailure where error.code == ENOENT {
+                        // Optional roots are commonly absent; absence is not a scan error.
+                        continue
                     } catch { skipped += 1; report("\(relative) skipped: \(error)") }
                 }
             } catch { skipped += 1; report("Scan refused: \(error)") }
@@ -414,7 +418,8 @@ final class DiskCleanup {
                                cancelled: cancellation.isCancelled, errors: errors)
     }
 
-    func moveToTrash(_ items: [DiskCleanupItem], cancellation: DiskCleanupCancellation) -> DiskCleanupResult {
+    func moveToTrash(_ items: [DiskCleanupItem], cancellation: DiskCleanupCancellation,
+                     allowUserApproved: Bool = false) -> DiskCleanupResult {
         var moved = 0, bytes: Int64 = 0, skipped = 0
         var errors: [String] = [], selected: [DiskCleanupItem] = []
         var batchURL: URL?
@@ -432,6 +437,9 @@ final class DiskCleanup {
                   item.relativePath == original.relativePath, item.category == original.category,
                   item.bytes == original.bytes, item.modifiedAt == original.modifiedAt else {
                 skipped += 1; report("Unscanned, duplicate or forged candidate rejected: \(item.id)"); continue
+            }
+            guard DiskCleanupPolicy.isMoveAllowed(original, allowUserApproved: allowUserApproved) else {
+                skipped += 1; report("Risk policy/explicit approval rejected: \(item.relativePath)"); continue
             }
             selected.append(original)
         }
@@ -461,6 +469,7 @@ final class DiskCleanup {
                 state: "planned", entries: selected.map {
                     CleanupManifest.Entry(sourcePath: $0.url.path, relativePath: $0.relativePath,
                         destinationRelativePath: $0.relativePath, category: $0.category.rawValue,
+                        risk: $0.risk.rawValue,
                         metadata: $0.snapshot!.file, status: "planned", error: nil,
                         observedAfterMove: nil, observedDestinationPath: nil)
                 })
@@ -476,9 +485,8 @@ final class DiskCleanup {
                 }
                 do {
                     let components = item.relativePath.split(separator: "/").map(String.init)
-                    guard components.count >= 3, components[0] == "Library",
-                          components[1] == (item.category == .caches ? "Caches" : "Logs"),
-                          components.allSatisfy(CleanupIO.validComponent) else {
+                    guard DiskCleanupPolicy.isMoveAllowed(item, allowUserApproved: allowUserApproved),
+                           components.allSatisfy(CleanupIO.validComponent) else {
                         throw CleanupFailure(description: "Invalid scanned relative path")
                     }
                     let source = try CleanupDirectoryChain(components: homeComponents + components.dropLast(),
@@ -493,7 +501,7 @@ final class DiskCleanup {
                         throw CleanupIO.failure("revalidate \(item.relativePath)")
                     }
                     guard CleanupFileStamp(info) == item.snapshot!.file,
-                          eligible(info, parent: source.last, name: leaf, category: item.category, reference: now()) else {
+                          eligible(info, parent: source.last, name: leaf, category: item.category, relativePath: item.relativePath, reference: now()) else {
                         throw CleanupFailure(description: "File metadata/age/permissions changed")
                     }
                     var destinationFDs: [Int32] = []
@@ -525,7 +533,7 @@ final class DiskCleanup {
                     guard !cancellation.isCancelled else { throw CleanupFailure(description: "Cancelled before rename") }
                     guard fstatat(source.last, leaf, &info, AT_SYMLINK_NOFOLLOW) == 0,
                           CleanupFileStamp(info) == item.snapshot!.file,
-                          eligible(info, parent: source.last, name: leaf, category: item.category, reference: now()) else {
+                          eligible(info, parent: source.last, name: leaf, category: item.category, relativePath: item.relativePath, reference: now()) else {
                         throw CleanupFailure(description: "Leaf changed immediately before rename")
                     }
                     guard renameatx_np(source.last, leaf, destinationParent, leaf, UInt32(RENAME_EXCL)) == 0 else {

@@ -16,7 +16,16 @@ The global shortcut **Control–Option–Command–D** opens the menu.
 
 ## Disk cleanup and recovery
 
-Opening the window does not start a scan. Click **Scan** to review ordinary files in `~/Library/Caches` and `~/Library/Logs` that have not been modified or accessed for at least 30 days. Close related apps first; old files are not guaranteed to be unused. Documents, Downloads, app data, system folders, packages, symbolic links, hard links and files owned by other users are excluded. Permission failures and scan limits are reported, not bypassed.
+Opening the window does not start a scan. Files must be ordinary, current-user-owned, and not modified or accessed for at least 30 days. Close related apps and builds first; old files are not guaranteed to be unused. Permission failures and scan limits are reported, not bypassed.
+
+### Four risk levels
+
+- **1 · Routine:** old ordinary logs in `~/Library/Logs`. Eligible for daily review, never automatically deleted.
+- **2 · Low Risk:** `~/Library/Caches`, Xcode DerivedData, CoreSimulator Caches, selected `.cache` download/runtime caches, npm `_cacache`, and `Library/pnpm/store`. Rebuilding or downloading may be needed. The default scan includes levels 1–2; nothing is preselected.
+- **3 · User Approval:** old installer/archive files directly in Downloads (`dmg`, `pkg`, `zip`, `tar`, `gz`, `tgz`, `7z`). You must opt in before scanning, individually select files, and confirm they have no unique data or have a backup. **Select Levels 1–2** never selects these files.
+- **4 · Excluded:** Documents, photos, Application Support, Containers, Docker/Colima volumes, simulator Devices, Xcode Archives/DeviceSupport, keys/certificates, system data and existing Trash contents. No scan/delete action is provided. Use specialist tools and backups; accepting risk is not permission to bypass safety checks.
+
+Downloads subdirectories, packages, symbolic links, hard links, locked files, database/key files and other users' files are excluded. Changing scope clears the preview. The scan follows a fixed allowlist, not arbitrary user-selected folders.
 
 Check only files you want to move, then click **Move to Trash** and confirm. **Cancel** is the default. Files are rechecked before each move; changed or inaccessible files are skipped. Cancelling stops further work but does not undo completed moves.
 

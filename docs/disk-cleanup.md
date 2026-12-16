@@ -1,14 +1,21 @@
 # Disk Cleanup / 磁盘清理
 
-This feature is in v1.3.0 development source. It does not change the stable v1.2.1 download or mark a new GitHub Release as Latest.
+This feature is in v1.3.1 pre-release source. It does not change the stable v1.2.1 download or mark the pre-release as Latest.
 
 ## Preview, choose, confirm
 
-Open **Disk Cleanup…** from the DockLock menu, then click **Scan**. Opening the window does not start a scan or move files. The scanner only examines ordinary, current-user-owned files in `~/Library/Caches` and conservative log filenames in `~/Library/Logs`, not modified or accessed for at least 30 days. Nothing is preselected.
+Open **Disk Cleanup…**, select a risk scope, then click **Scan**. Opening the window does not scan or move files. Candidates must be ordinary, current-user-owned, and not modified or accessed for at least 30 days. Nothing is preselected. Changing scope clears the preview.
+
+| Level | Scope | Selection and confirmation |
+|---|---|---|
+| 1 · Routine | Ordinary old logs under `Library/Logs` | Default review candidate; still needs confirmation, never automatic deletion |
+| 2 · Low risk | `Library/Caches`, Xcode DerivedData, CoreSimulator Caches, `.cache/uv`, `.cache/pip`, `.cache/yarn`, `.cache/codex-runtimes`, `.cache/ms-playwright`, `.npm/_cacache`, `Library/pnpm/store` | Default scan includes levels 1–2, initially unchecked; warn about rebuilding/downloading and close builds/apps |
+| 3 · User approval | Top-level old Downloads files with extensions `dmg`, `pkg`, `zip`, `tar`, `gz`, `tgz`, `7z` | Preview opt-in, individual checking, and a separate move risk confirmation; bulk selection only selects levels 1–2 |
+| 4 · Excluded | Documents/photos/app data, Docker/Colima volumes, simulator Devices, Xcode Archives/DeviceSupport, certificates/keys, system data and existing Trash | No scan or move action; specialist tools and backups required |
 
 Close related apps first, review paths and sizes, and check only files you want to move. Old timestamps do not prove a file is unused. **Move to Trash** opens a second confirmation with **Cancel** as the default. Changed or unsafe files are skipped; permission failures and scan limits are reported instead of bypassed. Scanning and moving can be cancelled; completed moves are not undone.
 
-Documents, Downloads, Application Support, system folders, packages, symbolic links, hard links and files owned by other users are excluded. No administrator privileges or automatic Full Disk Access requests are used.
+Downloads subdirectories, Application Support, system folders, packages, symbolic/hard links, locked files, key/database files and other users' files are excluded. No administrator privileges or automatic Full Disk Access requests are used. This release does not clean arbitrary `/tmp` files, Maven/Gradle repositories, Docker data or simulator devices. A user's risk acceptance never bypasses the allowlist or identity checks.
 
 ## Recovery and actual disk space
 
@@ -24,9 +31,11 @@ Automated tests use isolated temporary fixtures and real AppKit controls. They d
 
 ## 中文说明
 
-此功能属于 v1.3.0 开发源码；稳定版 v1.2.1 下载不变，不自动创建或升级 GitHub Release。
+此功能属于 v1.3.1 预发布版；稳定版 v1.2.1 下载不变，不标记为 Latest。
 
-在菜单打开 **磁盘清理…**，再点击 **扫描**。默认不扫描、不勾选。只预览当前用户缓存目录和保守日志命名中至少 30 天未修改、未访问的普通文件；不扫描文档、下载、Application Support、系统目录、程序包、链接、硬链接或其他用户文件。
+在菜单打开 **磁盘清理…**，选择风险范围后扫描。默认不扫描、不勾选。一级是旧普通日志；二级是用户缓存、Xcode DerivedData、模拟器缓存及指定包管理/工具缓存，可能重建或重新下载；默认范围为一、二级。三级仅下载目录顶层的旧安装包和压缩包，先授权预览、逐项勾选、再确认没有唯一数据或已有备份，批量选择不包含三级。四级为文档、照片、应用数据、Docker/Colima 卷、模拟器设备、Xcode 归档/设备支持、证书私钥、系统和原废纸篓内容，不提供扫描删除入口。
+
+所有候选均为当前用户所有、30 天未修改访问的普通文件，链接、锁定文件、数据库/密钥文件及程序包排除。切换范围清空预览；不处理任意 `/tmp`、Maven/Gradle 依赖仓库或下载子目录。用户同意不绕过安全校验。
 
 请先关闭相关应用，检查路径和文件大小；旧文件不一定已停用。勾选后点击 **移入废纸篓** 还需再次确认，默认 **取消**。变化或不安全的文件会跳过；权限和上限明确报告，不提权。取消会停止后续处理，不撤销已完成移动。
 

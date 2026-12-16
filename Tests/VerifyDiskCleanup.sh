@@ -9,5 +9,5 @@ WORK="$(cd "$WORK" && pwd -P)"
 printf 'fixture-only\n' > "$WORK/fixture-only.marker"
 printf 'Evidence directory (retained): %s\n' "$WORK"
 swiftc -parse-as-library -module-name DockLockDiskTests -o "$WORK/DiskCleanupTests" \
-    "$ROOT/Sources/DiskCleanup.swift" "$ROOT/Tests/DiskCleanupTests.swift"
+    "$ROOT/Sources/DiskCleanupPolicy.swift" "$ROOT/Sources/DiskCleanup.swift" "$ROOT/Tests/DiskCleanupTests.swift"
 "$WORK/DiskCleanupTests" --fixture-root "$WORK" | tee "$WORK/results.txt"

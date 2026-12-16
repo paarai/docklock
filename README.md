@@ -1,4 +1,4 @@
-> **v1.3.0 development source / 开发源码:** includes disk cleanup with preview, explicit confirmation and recoverable moves to Trash. Stable v1.2.1 downloads remain unchanged; this is not a new stable GitHub Release. [Disk cleanup guide](docs/disk-cleanup.md).
+> **v1.3.1 pre-release / 预发布版:** adds four risk levels and gated Downloads review. Stable v1.2.1 downloads remain unchanged; this is not a new stable release. [Pre-release notes](docs/prerelease-v1.3.1.md) · [Disk cleanup guide](docs/disk-cleanup.md).
 
 # DockLock
 
@@ -50,11 +50,11 @@ This is a **direct-download Mac app, not a Mac App Store app**. Apple notarizati
 
 ## Build from source
 
-### v1.3.0 development disk cleanup (not in the stable v1.2.1 download)
+### v1.3.1 tiered disk cleanup (not in the stable v1.2.1 download)
 
-The development source adds **Disk Cleanup…** to the menu. It previews ordinary user cache files and old logs not modified or accessed for at least 30 days. Nothing is preselected; moving checked files requires confirmation with Cancel as the default. Files are revalidated before moving to a DockLock recovery folder in Trash with relative paths and a JSON manifest. Close related apps and review the files first.
+**Disk Cleanup…** has four risk levels: routine logs, low-risk user/build/tool caches, individually approved Downloads installers/archives, and excluded high-risk data. Only files not modified or accessed for at least 30 days are candidates. The default scan includes levels 1–2 with nothing preselected. Level 3 requires preview opt-in, individual selection and a risk confirmation. Level 4 has no scanner or deletion action. Files are revalidated before moving to a recovery folder in Trash with a JSON manifest.
 
-It does not scan Documents, Downloads, Application Support, system folders, packages, links or other users' files, and never permanently deletes files, empties Trash or requests administrator access. Moving to Trash does not free space until you manually empty it in Finder after reviewing all its contents. File sizes do not guarantee reclaimable space. Automated tests use temporary fixtures only. Existing stable downloads remain unchanged; see the [cleanup and recovery guide](docs/disk-cleanup.md) for limitations.
+Documents, photos, Application Support, Docker/Colima volumes, simulator Devices, Xcode Archives/DeviceSupport, system folders, packages, links and keys are excluded. The app never permanently deletes files, empties Trash or requests administrator access. Moving to Trash does not free space until you manually empty it in Finder after review. Close apps/builds first; old files are not guaranteed unused. Automated tests use temporary fixtures only. Existing stable downloads remain unchanged; see the [cleanup and recovery guide](docs/disk-cleanup.md).
 
 Install Xcode Command Line Tools, then run:
 

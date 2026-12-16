@@ -55,6 +55,29 @@ enum DiskCleanupWindowTests {
         precondition(confirmation.messageText == L10n.text("cleanup.confirmTitle", 1))
         print("PASS cleanup-window/real-confirmation-default-is-cancel-not-move")
 
+        let consent = controller.scopeConsentAlert()
+        precondition(consent.buttons[0].title == L10n.text("button.cancel") && consent.buttons[0].keyEquivalent == "\r")
+        precondition(consent.buttons[1].keyEquivalent.isEmpty)
+        let third = DiskCleanupItem(id: home.appendingPathComponent("Downloads/old.zip").path,
+                                    url: home.appendingPathComponent("Downloads/old.zip"), category: .downloads,
+                                    bytes: 8, modifiedAt: Date(timeIntervalSince1970: Double(old)), relativePath: "Downloads/old.zip")
+        let advanced = controller.confirmationAlert(for: [third])
+        precondition(advanced.informativeText.contains(L10n.text("cleanup.userApprovedWarning")))
+        precondition(advanced.informativeText.contains(L10n.text("cleanup.risk.3")))
+        precondition(confirmation.informativeText.contains(L10n.text("cleanup.lowRiskWarning")))
+        print("PASS cleanup-window/tier-three-preview-and-move-require-distinct-safe-confirmations")
+
+        let picker = views.compactMap { $0 as? NSPopUpButton }.first!
+        precondition(picker.numberOfItems == 3 && picker.selectedTag() == DiskCleanupScope.lowRisk.rawValue)
+        picker.selectItem(withTag: DiskCleanupScope.routine.rawValue)
+        precondition(NSApp.sendAction(picker.action!, to: picker.target, from: picker))
+        scan.performClick(nil)
+        finish()
+        precondition(table.numberOfRows == 0 && !move.isEnabled)
+        picker.selectItem(withTag: DiskCleanupScope.lowRisk.rawValue)
+        precondition(NSApp.sendAction(picker.action!, to: picker.target, from: picker))
+        print("PASS cleanup-window/routine-scope-does-not-include-cache-files")
+
         scan.performClick(nil)
         precondition(!scan.isEnabled && !move.isEnabled && button("button.cancel").isEnabled)
         finish()
