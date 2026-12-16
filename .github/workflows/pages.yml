@@ -40,9 +40,52 @@ jobs:
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload static website
+        id: upload
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/github-script@v7
+        env:
+          PAGES_ARTIFACT_ID: ${{ steps.upload.outputs.artifact_id }}
+        with:
+          script: |
+            // Use the verified upload result instead of rediscovering it via the artifact service.
+            const artifactId = Number(process.env.PAGES_ARTIFACT_ID);
+            if (!Number.isSafeInteger(artifactId) || artifactId <= 0) {
+              throw new Error('Missing or invalid Pages upload artifact ID');
+            }
+            const oidcToken = await core.getIDToken();
+            core.setSecret(oidcToken);
+            const { owner, repo } = context.repo;
+            const { data } = await github.request('POST /repos/{owner}/{repo}/pages/deployments', {
+              owner, repo, artifact_id: artifactId,
+              pages_build_version: context.sha, oidc_token: oidcToken
+            });
+            const deploymentId = data.id || data.status_url?.split('/').pop();
+            if (!deploymentId) throw new Error('Pages did not return a deployment ID');
+            core.setOutput('page_url', data.page_url || 'https://docklock.greencat.cc/');
+            const terminalErrors = new Set(['deployment_failed', 'deployment_perms_error',
+              'deployment_content_failed', 'deployment_cancelled', 'deployment_lost']);
+            try {
+              for (let attempt = 0; attempt < 120; attempt++) {
+                const { data: status } = await github.request(
+                  'GET /repos/{owner}/{repo}/pages/deployments/{deployment_id}',
+                  { owner, repo, deployment_id: deploymentId });
+                core.info(`Pages deployment status: ${status.status}`);
+                if (status.status === 'succeed') {
+                  core.setOutput('status', 'succeed');
+                  return;
+                }
+                if (terminalErrors.has(status.status)) throw new Error(`Pages: ${status.status}`);
+                await new Promise(resolve => setTimeout(resolve, 5000));
+              }
+              throw new Error('Pages deployment timed out');
+            } catch (error) {
+              try {
+                await github.request('POST /repos/{owner}/{repo}/pages/deployments/{deployment_id}/cancel',
+                  { owner, repo, deployment_id: deploymentId });
+              } catch { core.warning('Could not cancel the unsuccessful Pages deployment'); }
+              throw error;
+            }

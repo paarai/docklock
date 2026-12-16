@@ -37,7 +37,7 @@
 <a class="skip" href="#main">Skip to main content</a>
 <header class="header wrap">
   <a class="brand" href="#" aria-label="DockLock home"><img src="/favicon.svg" width="34" height="34" alt=""><span>DockLock<span class="brand-note">by Greencat</span></span></a>
-  <nav aria-label="Primary navigation"><a href="#features">Features</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="#guides">Guides</a><a href="https://github.com/paarai/docklock">GitHub <span aria-hidden="true">↗</span></a><a class="language-switch" href="/" hreflang="zh-CN" aria-label="Switch to Chinese">中文</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>Theme</span></button></nav>
+  <nav aria-label="Primary navigation"><a href="#features">Features</a><a href="#cleanup">Cleanup · Preview</a><a href="#install">Install</a><a href="#faq">FAQ</a><a href="#guides">Guides</a><a href="https://github.com/paarai/docklock">GitHub <span aria-hidden="true">↗</span></a><a class="language-switch" href="/" hreflang="zh-CN" aria-label="Switch to Chinese">中文</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>Theme</span></button></nav>
 </header>
 <main id="main">
 <section class="hero wrap" aria-labelledby="hero-title">
@@ -47,6 +47,7 @@
     <p class="hero-lead">Keep the macOS Dock on your chosen monitor in a multi-display workspace. Turn on optional keep-awake mode for long-running desktop tasks—without changing your separate Spaces settings.</p>
     <div class="hero-actions"><a class="button primary" href="https://github.com/paarai/docklock/releases/download/v1.2.1/DockLock-1.2.1.dmg"><span aria-hidden="true">↓</span> Download DMG <span class="button-version">v1.2.1</span></a><a class="text-link" href="#install">How to use it <span aria-hidden="true">→</span></a></div>
     <p class="download-note">Apple Silicon (arm64) · Free download · Direct distribution · <a href="https://github.com/paarai/docklock/releases/download/v1.2.1/DockLock-1.2.1.zip">ZIP alternative</a></p>
+    <p class="preview-discovery"><a href="#cleanup">Try v1.3.1: four-tier disk cleanup <span aria-hidden="true">→</span></a><span>Pre-release · stable download stays v1.2.1</span></p>
     <div class="trust" aria-label="Release checks"><span>✓ Developer ID signed</span><span>✓ Apple notarized</span><span>✓ Gatekeeper verified</span></div>
   </div>
   <div class="visual" role="img" aria-label="Illustration of a dual-display workspace with the Dock fixed to the selected primary display. This is not an actual app screenshot.">
@@ -58,6 +59,17 @@
     <div class="menu-card"><div class="menu-card-title"><img src="/favicon.svg" width="22" height="22" alt="">DockLock <span>Always in your menu bar</span></div><div class="menu-row"><span>Lock to</span><span class="menu-value">Primary ✓</span></div><div class="menu-row"><span>Prevent automatic screen lock</span><span class="switch" aria-hidden="true"></span></div></div>
     <p class="visual-caption">INTERFACE ILLUSTRATION · STAY IN YOUR WORKFLOW</p>
   </div>
+</section>
+<section id="cleanup" class="section wrap cleanup-section" aria-labelledby="cleanup-title" data-release-channel="prerelease">
+  <div class="cleanup-intro"><div><p class="eyebrow"><span class="release-badge">v1.3.1 · PRE-RELEASE</span></p><h2 id="cleanup-title">Review first. Clean with care.</h2><p class="cleanup-lead">Logs, build caches and downloads deserve different rules. Four risk levels help you preview, choose and confirm recoverable moves to Trash—with a recovery manifest.</p></div><p class="cleanup-boundary">For validation; not fully qualified across every real-world scenario. <strong>Nothing preselected. No automatic permanent deletion.</strong> Stable v1.2.1 does not include this feature.</p></div>
+  <div class="cleanup-grid">
+    <article class="cleanup-tier"><span class="tier-number" aria-hidden="true">01</span><h3>Level 1 · Routine logs</h3><p>Old ordinary logs, ready for routine review. Included as candidates, never automatically deleted.</p></article>
+    <article class="cleanup-tier"><span class="tier-number" aria-hidden="true">02</span><h3>Level 2 · Low-risk caches</h3><p>User caches, Xcode DerivedData, simulator caches and selected tool caches. Rebuilding or downloading may be required.</p></article>
+    <article class="cleanup-tier"><span class="tier-number" aria-hidden="true">03</span><h3>Level 3 · Individual approval</h3><p>Old installers and archives directly in Downloads. Opt in to preview, check each file, then confirm risk and backups.</p></article>
+    <article class="cleanup-tier excluded"><span class="tier-number" aria-hidden="true">04</span><h3>Level 4 · High-risk exclusions</h3><p>Documents, photos, app data, volumes, simulator devices, archives, keys and system data. No scan or delete action.</p></article>
+  </div>
+  <div class="cleanup-downloads"><a class="button primary" href="https://github.com/paarai/docklock/releases/download/v1.3.1/DockLock-1.3.1.dmg">Try DMG v1.3.1 <span class="button-version">Pre-release</span></a><div class="cleanup-links"><a href="https://github.com/paarai/docklock/releases/download/v1.3.1/DockLock-1.3.1.zip">ZIP alternative</a><a href="https://github.com/paarai/docklock/releases/download/v1.3.1/SHA256SUMS.txt">SHA-256 checksums</a><a href="https://github.com/paarai/docklock/releases/tag/v1.3.1">Pre-release notes ↗</a><a href="https://github.com/paarai/docklock/blob/main/docs/disk-cleanup.md">Cleanup &amp; recovery guide ↗</a></div></div>
+  <p class="cleanup-note">Apple Silicon (arm64) · App and DMG are signed, notarized and stapled. Back up and quit the existing app before trying; close related apps and builds. Candidates must be unmodified and unaccessed for 30 days; age does not prove a file is unused. <strong>Moving to Trash does not free space.</strong> Review all contents before manually emptying it; cancelling does not undo completed moves.</p>
 </section>
 <section id="features" class="section wrap" aria-labelledby="features-title">
   <p class="eyebrow">LESS FRICTION. MORE FOCUS.</p><h2 id="features-title">Just the features you need.</h2>

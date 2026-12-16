@@ -90,6 +90,13 @@ class WebsiteContractTests(unittest.TestCase):
                 self.assertIn(interpreter + " Tests/" + filename, workflow)
         self.assertIn("- 'site/**'", workflow)
         self.assertIn("- 'Info.plist'", workflow)
+        self.assertIn("id: upload", workflow)
+        self.assertIn("steps.upload.outputs.artifact_id", workflow)
+        self.assertIn("artifact_id: artifactId", workflow)
+        self.assertIn("await core.getIDToken()", workflow)
+        self.assertIn("core.setSecret(oidcToken)", workflow)
+        self.assertIn("status.status === 'succeed'", workflow)
+        self.assertIn("/cancel", workflow)
 
     def test_unmodified_fixture_passes_both_complete_suites(self):
         for original, count in [(seo.WebsiteSEOTests, 10), (guides.WebsiteGuidesTests, 8)]:
@@ -99,6 +106,21 @@ class WebsiteContractTests(unittest.TestCase):
             result = unittest.TextTestRunner(stream=output, verbosity=2).run(suite)
             self.assertEqual(result.testsRun, count)
             self.assertTrue(result.wasSuccessful(), output.getvalue())
+
+    def test_preview_cannot_silently_replace_stable_download(self):
+        path = self.site / "index.html"
+        text = path.read_text()
+        text = text.replace(seo.DOWNLOAD, seo.PREVIEW_DOWNLOAD, 1)
+        path.write_text(text)
+        self.rejected(seo.WebsiteSEOTests, "test_application_version_download_and_free_offer")
+
+    def test_missing_preview_label_is_rejected(self):
+        self.change("index.html", 'data-release-channel="prerelease"', 'data-release-channel="stable"')
+        self.rejected(seo.WebsiteSEOTests, "test_application_version_download_and_free_offer")
+
+    def test_preview_high_risk_exclusion_must_stay_visible(self):
+        self.change("en/index.html", "Level 4 · High-risk exclusions", "Level 4 · Automatic cleanup")
+        self.rejected(seo.WebsiteSEOTests, "test_application_version_download_and_free_offer")
 
     def test_homepage_subset_does_not_replace_whole_site_requirement(self):
         tree = self.sitemap()

@@ -37,7 +37,7 @@
 <a class="skip" href="#main">跳到主要内容</a>
 <header class="header wrap">
   <a class="brand" href="#" aria-label="DockLock 首页"><img src="/favicon.svg" width="34" height="34" alt=""><span>DockLock<span class="brand-note">by Greencat</span></span></a>
-  <nav aria-label="主导航"><a href="#features">功能</a><a href="#install">使用</a><a href="#faq">常见问题</a><a href="#guides">使用指南</a><a href="https://github.com/paarai/docklock">GitHub <span aria-hidden="true">↗</span></a><a class="language-switch" href="/en/" hreflang="en" aria-label="切换到英文">EN</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false" hidden><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>主题</span></button></nav>
+  <nav aria-label="主导航"><a href="#features">功能</a><a href="#cleanup">分级清理 · 预发布</a><a href="#install">使用</a><a href="#faq">常见问题</a><a href="#guides">使用指南</a><a href="https://github.com/paarai/docklock">GitHub <span aria-hidden="true">↗</span></a><a class="language-switch" href="/en/" hreflang="en" aria-label="切换到英文">EN</a><button id="theme-toggle" class="theme-toggle" type="button" aria-label="深色模式" aria-pressed="false" hidden><span data-theme-icon aria-hidden="true">◐</span><span data-theme-label>主题</span></button></nav>
 </header>
 <main id="main">
 <section class="hero wrap" aria-labelledby="hero-title">
@@ -47,6 +47,7 @@
     <p class="hero-lead">在 Mac 多显示器工作区固定程序坞（Dock），不再追着鼠标找 Dock。需要时保持屏幕唤醒，让长时间桌面任务更顺畅。</p>
     <div class="hero-actions"><a class="button primary" href="https://github.com/paarai/docklock/releases/download/v1.2.1/DockLock-1.2.1.dmg"><span aria-hidden="true">↓</span> 下载 DMG <span class="button-version">v1.2.1</span></a><a class="text-link" href="#install">了解如何使用 <span aria-hidden="true">→</span></a></div>
     <p class="download-note">Apple Silicon（arm64） · 免费下载 · 站外分发 · <a href="https://github.com/paarai/docklock/releases/download/v1.2.1/DockLock-1.2.1.zip">ZIP 备用下载</a></p>
+    <p class="preview-discovery"><a href="#cleanup">新功能试用：v1.3.1 四级磁盘清理 <span aria-hidden="true">→</span></a><span>预发布版，稳定下载仍为 v1.2.1</span></p>
     <div class="trust" aria-label="发布验证"><span>✓ Developer ID 签名</span><span>✓ Apple 公证</span><span>✓ Gatekeeper 验证</span></div>
   </div>
   <div class="visual" role="img" aria-label="示意：双显示器工作区，Dock 固定在选中的主显示器；此图不是实际应用截图。">
@@ -58,6 +59,17 @@
     <div class="menu-card"><div class="menu-card-title"><img src="/favicon.svg" width="22" height="22" alt="">DockLock <span>菜单栏，随时可用</span></div><div class="menu-row"><span>锁定到</span><span class="menu-value">主屏 ✓</span></div><div class="menu-row"><span>防止自动锁屏</span><span class="switch" aria-hidden="true"></span></div></div>
     <p class="visual-caption">界面示意 · 不打断你的桌面</p>
   </div>
+</section>
+<section id="cleanup" class="section wrap cleanup-section" aria-labelledby="cleanup-title" data-release-channel="prerelease">
+  <div class="cleanup-intro"><div><p class="eyebrow"><span class="release-badge">v1.3.1 · 预发布版</span></p><h2 id="cleanup-title">先看清，再清理。</h2><p class="cleanup-lead">旧日志、开发缓存、下载文件，不该一键混着删。新增四级风险分类：先预览、再选择、确认后移入废纸篓，保留恢复清单。</p></div><p class="cleanup-boundary">供试用验证，尚未完成全部实机场景验收。<strong>默认不勾选、不自动永久删除。</strong>稳定版 v1.2.1 不包含此功能。</p></div>
+  <div class="cleanup-grid">
+    <article class="cleanup-tier"><span class="tier-number" aria-hidden="true">01</span><h3>一级 · 日常日志</h3><p>过期普通日志，适合日常预览。默认纳入候选，不自动删除。</p></article>
+    <article class="cleanup-tier"><span class="tier-number" aria-hidden="true">02</span><h3>二级 · 低风险缓存</h3><p>用户缓存、Xcode DerivedData、模拟器缓存及指定工具缓存。可能需要重建或重新下载。</p></article>
+    <article class="cleanup-tier"><span class="tier-number" aria-hidden="true">03</span><h3>三级 · 逐项同意</h3><p>下载目录顶层的旧安装包、压缩包。先授权预览，逐项勾选，再确认风险和备份。</p></article>
+    <article class="cleanup-tier excluded"><span class="tier-number" aria-hidden="true">04</span><h3>四级 · 高风险排除</h3><p>文档照片、应用数据、容器卷、模拟器设备、归档、密钥和系统数据。不提供扫描删除入口。</p></article>
+  </div>
+  <div class="cleanup-downloads"><a class="button primary" href="https://github.com/paarai/docklock/releases/download/v1.3.1/DockLock-1.3.1.dmg">试用 DMG v1.3.1 <span class="button-version">预发布</span></a><div class="cleanup-links"><a href="https://github.com/paarai/docklock/releases/download/v1.3.1/DockLock-1.3.1.zip">ZIP 备用包</a><a href="https://github.com/paarai/docklock/releases/download/v1.3.1/SHA256SUMS.txt">SHA-256 校验</a><a href="https://github.com/paarai/docklock/releases/tag/v1.3.1">预发布说明 ↗</a><a href="https://github.com/paarai/docklock/blob/main/docs/disk-cleanup.md">清理与恢复指南 ↗</a></div></div>
+  <p class="cleanup-note">Apple Silicon（arm64） · App 与 DMG 已签名、公证并装订票据。试用前备份并退出旧版，先关闭相关应用和构建。候选需至少 30 天未修改、未访问，旧文件不保证闲置。<strong>移入废纸篓不直接释放空间</strong>，检查全部内容后再手动清空；取消不撤销已完成移动。</p>
 </section>
 <section id="features" class="section wrap" aria-labelledby="features-title">
   <p class="eyebrow">少一点干扰，多一点专注</p><h2 id="features-title">需要的功能，刚刚好。</h2>

@@ -20,7 +20,8 @@ CHROME = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
 if not CHROME.is_file(): raise SystemExit('Google Chrome is required for these macOS render checks')
 (ROOT / 'build').mkdir(exist_ok=True)
 OUT = Path(tempfile.mkdtemp(prefix='website-render.', dir=ROOT / 'build'))
-pages = [('zh-home', 'index.html'), ('en-home', 'en/index.html')]
+pages = [('zh-home', 'index.html'), ('en-home', 'en/index.html'),
+         ('zh-cleanup', 'index.html'), ('en-cleanup', 'en/index.html')]
 for language, prefix in [('zh', ''), ('en', 'en/')]:
     for slug in ['lock-dock-to-one-monitor', 'keep-mac-awake']:
         pages.append((language+'-'+slug, prefix+'guides/'+slug+'/index.html'))
@@ -53,7 +54,9 @@ try:
                 label=f'{language}-{theme}-{viewport}';folder=OUT/label;folder.mkdir()
                 source=(SITE/relative).read_text()
                 setup=f'<script>localStorage.setItem("docklock-theme","{theme}");</script>'
-                source=source.replace('<head>','<head>'+setup,1).replace('</body>',metrics+'</body>',1)
+                scroll = ('<script>window.addEventListener("load",()=>document.getElementById("cleanup").scrollIntoView({behavior:"instant"}));</script>'
+                          if language.endswith('-cleanup') else '')
+                source=source.replace('<head>','<head>'+setup,1).replace('</body>',metrics+scroll+'</body>',1)
                 # 验证全部截图资产,不让折叠视口里的 lazy 图片跳过检查。
                 source=source.replace('loading="lazy"', 'loading="eager"')
                 bg='#0b1812' if theme=='dark' else '#f5f8f2'
