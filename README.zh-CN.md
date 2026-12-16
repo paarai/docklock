@@ -1,4 +1,4 @@
-> **v1.2.2 pre-release source / 预发布源码:** this branch contains the reviewed fixes, but new installed-app physical Dock/lock/sleep/hot-plug workflows are not fully validated. Stable v1.2.1 remains the default. [Pre-release notes](docs/prerelease-v1.2.2.md).
+> **v1.3.0 开发源码 / development source：**新增磁盘清理，支持预览、明确确认和可恢复的废纸篓移动。稳定版 v1.2.1 下载不变，本次不是新的 GitHub 稳定版 Release。[清理与恢复说明](docs/disk-cleanup.md)。
 
 # DockLock
 
@@ -53,6 +53,12 @@ v1.2.1 正式包已完成 Developer ID 签名、Hardened Runtime、Apple 公证�
 应用设置保存在本机。Dock 锁定所需的输入处理在本机完成，应用未实现网络分析、广告或遥测。网页不包含第三方跟踪脚本；下载由 GitHub 提供，GitHub 的服务政策独立适用。
 
 ## 从源码构建
+
+### v1.3.0 开发版磁盘清理（不在稳定版 v1.2.1 下载中）
+
+开发源码新增 **磁盘清理…** 菜单，预览至少 30 天未修改、未访问的普通用户缓存和旧日志。默认不勾选；选中文件需再次确认，默认取消。移动前重新核对文件，移入废纸篓中的 DockLock 恢复目录，保留相对路径和 JSON 清单。请先关闭相关应用并检查文件。
+
+不扫描文档、下载、Application Support、系统目录、程序包、链接或其他用户文件；不永久删除、不清空废纸篓、不使用管理员权限。移入废纸篓不直接释放空间，检查其全部内容后由你在 Finder 手动清空。文件大小不保证实际可释放容量。自动测试只使用隔离临时目录；现有稳定下载不变。[完整清理与恢复说明](docs/disk-cleanup.md)包含已知限制。
 
 需要 Xcode Command Line Tools。默认构建本机架构：
 

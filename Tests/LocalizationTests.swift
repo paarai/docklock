@@ -9,12 +9,20 @@ struct LocalizationTests {
     }
 
     static func main() throws {
+        setbuf(stdout, nil)
         _ = NSApplication.shared
         let root = Bundle.main
         let en = Bundle(path: root.path(forResource: "en", ofType: "lproj")!)!
         let zh = Bundle(path: root.path(forResource: "zh-Hans", ofType: "lproj")!)!
         let english = try table(en), chinese = try table(zh)
-        precondition(english.count == 28 && Set(english.keys) == Set(chinese.keys))
+        precondition(english.count >= 28 && Set(english.keys) == Set(chinese.keys))
+        let placeholders = try NSRegularExpression(pattern: "%(?:ld|d|@)")
+        func formats(_ text: String) -> [String] {
+            placeholders.matches(in: text, range: NSRange(text.startIndex..., in: text)).map {
+                (text as NSString).substring(with: $0.range)
+            }
+        }
+        for key in english.keys { precondition(formats(english[key]!) == formats(chinese[key]!), "Format mismatch: \(key)") }
         // 落盘键不是运行中 Dock 已加载的证据,状态文案不能误报。
         precondition(english["dock.systemLocked"] == " · System switch configured")
         precondition(chinese["dock.systemLocked"] == " · 已设置系统总闸")
@@ -29,7 +37,9 @@ struct LocalizationTests {
             precondition(!info["NSAppleEventsUsageDescription"]!.isEmpty)
             precondition(bundle.url(forResource: "README", withExtension: "md") != nil)
         }
-        print("PASS: 28 matching translation keys, localized metadata and help resources")
+        precondition(english["cleanup.confirmBody"]!.contains("only released after you manually empty Trash"))
+        precondition(chinese["cleanup.confirmBody"]!.contains("手动清空废纸篓"))
+        print("PASS: \(english.count) matching translation keys and format placeholders, localized metadata and help resources")
 
         for languages in [["zh"], ["zh-CN"], ["zh-TW"], ["zh-Hant-TW"], ["ZH-hk"]] {
             precondition(L10n.resolve(selection: .system, preferredLanguages: languages) == .simplifiedChinese)
@@ -55,6 +65,7 @@ struct LocalizationTests {
         let original = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
         defer { defaults.setVolatileDomain(original, forName: UserDefaults.argumentDomain) }
         let delegate = AppDelegate()
+        let cleanupWindow = DiskCleanupWindowController()
         for choice in [AppLanguage.english, .simplifiedChinese, .english] {
             var domain = original
             domain["appLanguage"] = choice.rawValue
@@ -68,7 +79,7 @@ struct LocalizationTests {
             precondition(L10n.text("missing.key") == "missing.key")
             let menu = NSMenu()
             delegate.menuNeedsUpdate(menu)
-            for key in ["menu.keepAwake", "menu.login", "menu.about", "menu.quit", "menu.language"] {
+            for key in ["menu.keepAwake", "menu.diskCleanup", "menu.login", "menu.about", "menu.quit", "menu.language"] {
                 precondition(menu.items.contains { $0.title.hasPrefix(translations[key]!) }, "Missing translated menu: \(key)")
             }
             let languages = menu.items.first { $0.title == translations["menu.language"]! }!.submenu!
@@ -82,8 +93,23 @@ struct LocalizationTests {
             } else {
                 precondition(menu.items.contains { $0.title == translations["display.single"]! })
             }
+            let cleanupItem = menu.items.first { $0.title == translations["menu.diskCleanup"]! }!
+            precondition(cleanupItem.action != nil && cleanupItem.target === delegate)
+            cleanupWindow.refreshLocalization()
+            precondition(cleanupWindow.window!.title == translations["cleanup.title"]!)
+            func allSubviews(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(allSubviews) }
+            let views = allSubviews(cleanupWindow.window!.contentView!)
+            let buttons = views.compactMap { $0 as? NSButton }
+            let move = buttons.first { $0.title == translations["cleanup.move"]! }!
+            precondition(!move.isEnabled && move.keyEquivalent.isEmpty)
+            precondition(views.compactMap { $0 as? NSTextField }.contains { $0.stringValue == translations["cleanup.ready"]! })
+            precondition(buttons.first { $0.title == translations["cleanup.scan"]! }!.isEnabled)
+            precondition(!buttons.first { $0.title == translations["cleanup.selectAll"]! }!.isEnabled)
+            precondition(views.compactMap { $0 as? NSTableView }.first!.numberOfRows == 0)
         }
         print("PASS: English → Chinese → English bundle lookup, real AppKit menu generation and language checkmarks")
+        print("PASS: disk cleanup menu/window translations, empty preview and disabled non-default move action; no scan or cleanup invoked")
+        try DiskCleanupWindowTests.run()
         print("PASS: no app launch, Dock changes, login changes, or persistent user preferences modified")
     }
 }

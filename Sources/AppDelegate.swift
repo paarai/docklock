@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var engine: TapEngine { TapEngine.shared }
     private var monitorTimer: Timer?
     private let keepAwake = KeepAwake()
+    private var diskCleanupController: DiskCleanupWindowController?
     private var keepAwakeSuspended = false
     private var lastPrefs: DockPrefs?
     private var lastScreens: [ScreenInfo] = []
@@ -100,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationWillTerminate(_ note: Notification) {
         isTerminating = true
+        diskCleanupController?.cancelPendingWork()
         moveCoordinator.cancel()
         moveCursorVisibility.setHidden(false)
         monitorTimer?.invalidate()
@@ -373,6 +375,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         awake.toolTip = L10n.text("awake.tooltip")
         menu.addItem(awake)
 
+        let cleanup = NSMenuItem(title: L10n.text("menu.diskCleanup"), action: #selector(openDiskCleanup), keyEquivalent: "")
+        cleanup.target = self
+        menu.addItem(cleanup)
+
         let login = NSMenuItem(title: L10n.text("menu.login"), action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
@@ -410,6 +416,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let value = sender.representedObject as? String,
               let language = AppLanguage(rawValue: value) else { return }
         L10n.language = language
+        diskCleanupController?.refreshLocalization()
         // 菜单下次打开时由 menuNeedsUpdate 重建；弹窗立即读取新语言。
         // 不在 AppKit 正在执行子菜单动作时删除菜单项。
     }
@@ -426,6 +433,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // MARK: 动作
+
+    @objc private func openDiskCleanup() {
+        if diskCleanupController == nil { diskCleanupController = DiskCleanupWindowController() }
+        diskCleanupController?.show()
+    }
 
     @objc private func pickScreen(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String else { return }

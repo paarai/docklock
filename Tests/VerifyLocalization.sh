@@ -17,5 +17,6 @@ swiftc -parse-as-library -module-name DockLockLocalizationTests \
     Sources/AppDelegate.swift Sources/DockState.swift Sources/Engines.swift \
     Sources/HIDEventPoster.swift Sources/KeepAwake.swift Sources/Localization.swift \
     Sources/CursorVisibility.swift Sources/DockMoveCoordinator.swift \
-    Tests/LocalizationTests.swift
+    Sources/DiskCleanup.swift Sources/DiskCleanupWindow.swift \
+    Tests/LocalizationTests.swift Tests/DiskCleanupWindowTests.swift
 "$TEST_APP/Contents/MacOS/LocalizationTests"

@@ -7,6 +7,7 @@ cd "$ROOT"
 case "${1:-}" in ""|--with-power) ;; *) echo "Usage: bash $0 [--with-power]" >&2; exit 2 ;; esac
 if [ "$#" -gt 1 ]; then echo "Too many arguments" >&2; exit 2; fi
 bash Tests/VerifyCore.sh
+bash Tests/VerifyDiskCleanup.sh
 bash Tests/VerifyLocalization.sh
 PYTHONDONTWRITEBYTECODE=1 python3 Tests/DistributionValidationTests.py
 PYTHONDONTWRITEBYTECODE=1 python3 Tests/WebsiteSEOTests.py
@@ -22,6 +23,6 @@ else
     echo 'SKIP: real IOPM service test (use --with-power explicitly)'
 fi
 bash -n build.sh build_dist.sh build_dmg.sh Tests/VerifyAll.sh Tests/VerifyCore.sh \
-    Tests/VerifyEngine.sh Tests/VerifyLocalization.sh Tests/VerifyDistribution.sh Tests/VerifyDMG.sh
+    Tests/VerifyEngine.sh Tests/VerifyDiskCleanup.sh Tests/VerifyLocalization.sh Tests/VerifyDistribution.sh Tests/VerifyDMG.sh
 git diff --check
 echo 'PASS: all selected complete regression targets'
