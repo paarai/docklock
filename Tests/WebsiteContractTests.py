@@ -173,12 +173,12 @@ class WebsiteContractTests(unittest.TestCase):
         self.rejected(guides.WebsiteGuidesTests, "test_native_screenshots_and_homepage_preview_figures")
 
     def test_missing_screenshot_dimensions_are_rejected(self):
-        self.change("guides/keep-mac-awake/index.html", 'width="531" height="289"', 'height="289"')
+        self.change("guides/keep-mac-awake/index.html", 'width="553" height="360"', 'height="360"')
         self.rejected(guides.WebsiteGuidesTests, "test_native_screenshots_and_homepage_preview_figures")
 
     def test_incorrect_screenshot_dimensions_are_rejected(self):
-        self.change("en/guides/keep-mac-awake/index.html", 'width="695" height="289"',
-                    'width="696" height="289"')
+        self.change("en/guides/keep-mac-awake/index.html", 'width="700" height="360"',
+                    'width="701" height="360"')
         self.rejected(guides.WebsiteGuidesTests, "test_native_screenshots_and_homepage_preview_figures")
 
     def test_wrong_language_screenshot_is_rejected(self):
