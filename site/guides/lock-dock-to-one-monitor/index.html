@@ -52,7 +52,7 @@
     </header>
     <figure class="guide-figure">
       <img src="/images/docklock-menu-zh.png" width="531" height="289" alt="DockLock 原生中文菜单的裁剪截图，包含当前 Dock 所在屏幕、单屏提示、防止自动锁屏、开机自启与语言选项。" loading="lazy" decoding="async">
-      <figcaption>实际 v1.3.2 菜单；显示器名称与勾选是本机设置；截图经过裁剪（并非示意图）。 截图记录的是一台已经配置的 Mac。如果保持唤醒项已勾选，那是本地保存的偏好；首次使用默认关闭。</figcaption>
+      <figcaption>历史版本菜单截图（界面可能不同）；显示器名称与勾选是本机设置；截图经过裁剪（并非示意图）。 截图记录的是一台已经配置的 Mac。如果保持唤醒项已勾选，那是本地保存的偏好；首次使用默认关闭。</figcaption>
     </figure>
     <section id="why" aria-labelledby="why-title">
       <h2 id="why-title">为什么 Dock 会切换显示器</h2>
@@ -60,11 +60,11 @@
     </section>
     <section id="choose" aria-labelledby="choose-title">
       <h2 id="choose-title">先决定：主屏还是副屏</h2>
-      <p>“主屏”指 macOS 当前认定的主显示器，不一定是最大的显示器，也不一定是 Mac 内置屏。在 DockLock 的<strong>“锁定到”</strong>子菜单中，它带有<strong>“(主屏)”</strong>标记。需要确认屏幕排列时，可打开“系统设置 → 显示器”。</p><ul><li><strong>选择主屏：</strong>应用管理系统级锁定机制，这个机制本身不需要辅助功能权限。相关设置在 Dock 启动时读取，运行中的 Dock 不一定立即应用；切换目标时的自动挪屏仍可能需要辅助功能授权。</li><li><strong>选择副屏：</strong>应用改用鼠标边缘保护，而不是主屏的系统级机制。副屏边缘保护和自动挪屏都需要辅助功能权限。</li></ul><p>如果优先考虑零权限的锁定机制，可以选择主屏。如果副屏更符合你的桌面习惯，也可以直接选它，但应接受授权要求和下文说明的边缘操作取舍。不必仅为了在 DockLock 中选择某块屏幕，就把它改成系统主屏。</p>
+      <p>“主屏”指 macOS 当前认定的主显示器，不一定是最大的显示器，也不一定是 Mac 内置屏。在 DockLock 菜单的<strong>“锁定到目标显示器”</strong>列表中，它带有<strong>“(主屏)”</strong>标记。需要确认屏幕排列时，可打开“系统设置 → 显示器”。</p><ul><li><strong>选择主屏：</strong>应用管理系统级锁定机制，这个机制本身不需要辅助功能权限。相关设置在 Dock 启动时读取，运行中的 Dock 不一定立即应用；切换目标时的自动挪屏仍可能需要辅助功能授权。</li><li><strong>选择副屏：</strong>应用改用鼠标边缘保护，而不是主屏的系统级机制。副屏边缘保护和自动挪屏都需要辅助功能权限。</li></ul><p>如果优先考虑零权限的锁定机制，可以选择主屏。如果副屏更符合你的桌面习惯，也可以直接选它，但应接受授权要求和下文说明的边缘操作取舍。不必仅为了在 DockLock 中选择某块屏幕，就把它改成系统主屏。</p>
     </section>
     <section id="setup" aria-labelledby="setup-title">
       <h2 id="setup-title">安装并选择目标显示器</h2>
-      <ol><li><strong>安装 v1.3.2。</strong>打开下载的 DMG，把 DockLock 拖到“应用程序”，推出磁盘映像，再运行已安装的应用。当前正式下载面向 Apple Silicon（arm64）；最低编译目标为 macOS 13.0，不代表所有后续版本与硬件组合都已实测。</li><li><strong>打开菜单栏图标。</strong>顶部状态行显示当前检测到的 Dock 所在屏幕。连接多块显示器时，打开“锁定到”并选择目标。勾选表示保存的目标屏幕，顶部当前 Dock 位置是另一项读数，两者应分别查看。</li><li><strong>按提示授权或完成挪屏。</strong>应用会自动选择机制，切换目标时可能短暂重启 Dock。建议不要在拖拽或其他关键操作中途切换。</li><li><strong>在自己的桌面验证。</strong>重新打开菜单，对比目标与当前 Dock 位置，再用真实鼠标在非目标屏的 Dock 边缘检查行为。截图或勾选本身不能证明保护已生效。</li></ol><p>需要中文应用菜单时，在“语言 / Language”中选择“简体中文”。切换立即生效并保存在本机，与网页语言独立。</p>
+      <ol><li><strong>安装 v1.3.2。</strong>打开下载的 DMG，把 DockLock 拖到“应用程序”，推出磁盘映像，再运行已安装的应用。当前正式下载面向 Apple Silicon（arm64）；最低编译目标为 macOS 13.0，不代表所有后续版本与硬件组合都已实测。</li><li><strong>打开菜单栏图标。</strong>顶部状态行显示当前检测到的 Dock 所在屏幕。连接多块显示器时，在“锁定到目标显示器”列表中直接选择目标，也可打开控制中心选择。勾选表示保存的目标屏幕，顶部当前 Dock 位置是另一项读数，两者应分别查看。</li><li><strong>按提示授权或完成挪屏。</strong>应用会自动选择机制，切换目标时可能短暂重启 Dock。建议不要在拖拽或其他关键操作中途切换。</li><li><strong>在自己的桌面验证。</strong>重新打开菜单，对比目标与当前 Dock 位置，再用真实鼠标在非目标屏的 Dock 边缘检查行为。截图或勾选本身不能证明保护已生效。</li></ol><p>需要中文应用菜单时，在“语言 / Language”中选择“简体中文”。切换立即生效并保存在本机，与网页语言独立。</p>
     </section>
     <section id="accessibility" aria-labelledby="accessibility-title">
       <h2 id="accessibility-title">为副屏保护授予辅助功能权限</h2>
