@@ -107,19 +107,12 @@ class WebsiteContractTests(unittest.TestCase):
             self.assertEqual(result.testsRun, count)
             self.assertTrue(result.wasSuccessful(), output.getvalue())
 
-    def test_preview_cannot_silently_replace_stable_download(self):
+    def test_stable_download_version_must_be_truthful(self):
         path = self.site / "index.html"
         text = path.read_text()
-        text = text.replace(seo.DOWNLOAD, seo.PREVIEW_DOWNLOAD, 1)
+        self.assertGreaterEqual(text.count(seo.DOWNLOAD), 1)
+        text = text.replace(seo.DOWNLOAD, seo.DOWNLOAD.replace("1.3.2", "1.3.1"), 1)
         path.write_text(text)
-        self.rejected(seo.WebsiteSEOTests, "test_application_version_download_and_free_offer")
-
-    def test_missing_preview_label_is_rejected(self):
-        self.change("index.html", 'data-release-channel="prerelease"', 'data-release-channel="stable"')
-        self.rejected(seo.WebsiteSEOTests, "test_application_version_download_and_free_offer")
-
-    def test_preview_high_risk_exclusion_must_stay_visible(self):
-        self.change("en/index.html", "Level 4 · High-risk exclusions", "Level 4 · Automatic cleanup")
         self.rejected(seo.WebsiteSEOTests, "test_application_version_download_and_free_offer")
 
     def test_homepage_subset_does_not_replace_whole_site_requirement(self):

@@ -29,7 +29,7 @@
 "menu.diskCleanup" = "Disk Cleanup…";
 "button.cancel" = "Cancel";
 "cleanup.title" = "Disk Cleanup";
-"cleanup.scope" = "Four risk levels: routine logs, low-risk caches, user-approved downloads, and excluded high-risk data. Only ordinary files not modified or accessed for 30 days are eligible. Close related apps/builds first. Nothing is selected automatically; level 3 needs opt-in and individual selection. Level 4 is never scanned or deleted.";
+"cleanup.scope" = "Preview logs and caches not modified or accessed for 30 days. Results are grouped by directory; use the arrow to review files. Nothing is preselected. Close related apps and builds before cleaning.";
 "cleanup.ready" = "Click Scan to preview files. Opening this window does not change your disk.";
 "cleanup.scan" = "Scan";
 "cleanup.selectAll" = "Select Levels 1–2";
@@ -38,7 +38,7 @@
 "cleanup.openBatch" = "Open Recovery Folder";
 "cleanup.move" = "Move to Trash";
 "cleanup.columnSelect" = "Select";
-"cleanup.columnPath" = "Path (relative to home)";
+"cleanup.columnPath" = "Directory / File (relative to home)";
 "cleanup.columnCategory" = "Category";
 "cleanup.columnSize" = "File Size";
 "cleanup.files" = "Disk cleanup candidates";
@@ -81,3 +81,11 @@
 "cleanup.category.development" = "Build Cache";
 "cleanup.category.tools" = "Tool Cache";
 "cleanup.category.downloads" = "Old Download";
+"cleanup.columnCount" = "Files";
+"cleanup.groupResult" = "%ld directories · %ld files · %@. Skipped %ld entries.";
+"cleanup.permissions" = "Disk Access Settings…";
+"cleanup.permissionSummary" = "%ld entries were skipped due to access restrictions. Add and enable DockLock in Privacy & Security → Full Disk Access, restart as macOS requests, then scan again. Some system locations may remain protected; the cleanup scope stays unchanged.";
+"cleanup.issueSummary" = "Some locations could not be scanned and were skipped (%ld records). You can review the remaining results.";
+"cleanup.moveIssueSummary" = "Some files could not be verified or moved (%ld records) and may have been relocated. Review the recovery folder and manifest before scanning again.";
+"cleanup.individualDownloads" = "Expand and review downloads individually before selecting them.";
+"cleanup.expandHint" = "Expand or collapse candidate files. Only selected files are moved, never the entire directory.";

@@ -386,7 +386,7 @@ struct DiskCleanupTests {
             try require(chmod(blocked.path, 0) == 0, "Block fixture directory")
             defer { _ = chmod(blocked.path, 0o700) }
             let result = scan(engine(home))
-            if getuid() != 0 { try require(result.items.isEmpty && result.skippedCount > 0 && !result.errors.isEmpty, "Permission silently ignored") }
+            if getuid() != 0 { try require(result.items.isEmpty && result.skippedCount > 0 && !result.errors.isEmpty && result.permissionDeniedCount == 1, "Permission silently ignored or miscounted") }
             else { print("SKIP detail: UID 0 bypasses DAC permissions; immutable partial-failure test above covers refusal") }
         }
 
@@ -525,14 +525,31 @@ struct DiskCleanupTests {
             try fm.moveItem(at: home.appendingPathComponent("Library/Caches"), to: home.appendingPathComponent("old-caches"))
             try fm.moveItem(at: home.appendingPathComponent("Library/Logs"), to: home.appendingPathComponent("old-logs"))
             let missing = engine(home).scan(cancellation: DiskCleanupCancellation(), scope: .userApproved)
-            try require(missing.items.isEmpty && missing.errors.isEmpty && missing.skippedCount == 0, "Missing roots errors")
+            try require(missing.items.isEmpty && missing.errors.isEmpty && missing.skippedCount == 0 && missing.permissionDeniedCount == 0, "Missing roots errors")
             try file(home, ".cache/uv/deep/old")
             let ancestor = home.appendingPathComponent(".cache")
             try require(chmod(ancestor.path, 0) == 0, "Block tool ancestor")
             defer { _ = chmod(ancestor.path, 0o700) }
             let denied = scan(engine(home))
-            if getuid() != 0 { try require(denied.items.isEmpty && !denied.errors.isEmpty, "Intermediate ancestor unchecked") }
+            if getuid() != 0 { try require(denied.items.isEmpty && !denied.errors.isEmpty && denied.permissionDeniedCount > 0, "Intermediate ancestor unchecked") }
             else { print("SKIP detail: UID 0 bypasses fixture ancestor DAC") }
+        }
+
+        run("permission summary count continues beyond bounded diagnostic records") {
+            let home = try fixture("permission-summary-limit")
+            var blocked: [URL] = []
+            defer { for url in blocked { _ = chmod(url.path, 0o700) } }
+            for index in 0..<105 {
+                try file(home, "Library/Caches/blocked-\(index)/old")
+                let url = home.appendingPathComponent("Library/Caches/blocked-\(index)")
+                blocked.append(url)
+                try require(chmod(url.path, 0) == 0, "Block summary fixture")
+            }
+            let result = scan(engine(home))
+            if getuid() != 0 {
+                try require(result.permissionDeniedCount == 105 && result.errors.count == 100,
+                            "Permission count must not use the truncated diagnostic array")
+            } else { print("SKIP detail: UID 0 bypasses fixture DAC") }
         }
 
         print("DiskCleanup fixture-only tests: \(passed) PASS, \(failures) FAIL")

@@ -29,7 +29,7 @@
 "menu.diskCleanup" = "磁盘清理…";
 "button.cancel" = "取消";
 "cleanup.title" = "磁盘清理";
-"cleanup.scope" = "四级分类：日常日志、低风险缓存、需同意的下载文件、高风险排除项。仅处理 30 天未修改、未访问的普通文件。请先关闭相关应用和构建。默认不勾选；三级先授权预览、再逐项选择；四级不扫描、不删除。";
+"cleanup.scope" = "仅预览 30 天未修改、未访问的日志与缓存。按目录汇总，点击箭头展开文件；默认不勾选。清理前请关闭相关应用和构建。";
 "cleanup.ready" = "点击「扫描」预览文件。仅打开此窗口不会修改磁盘。";
 "cleanup.scan" = "扫描";
 "cleanup.selectAll" = "选中一、二级";
@@ -38,7 +38,7 @@
 "cleanup.openBatch" = "打开恢复目录";
 "cleanup.move" = "移入废纸篓";
 "cleanup.columnSelect" = "选择";
-"cleanup.columnPath" = "路径（相对于用户目录）";
+"cleanup.columnPath" = "目录 / 文件（相对于用户目录）";
 "cleanup.columnCategory" = "类别";
 "cleanup.columnSize" = "文件大小";
 "cleanup.files" = "磁盘清理候选文件";
@@ -81,3 +81,11 @@
 "cleanup.category.development" = "构建缓存";
 "cleanup.category.tools" = "工具缓存";
 "cleanup.category.downloads" = "旧下载文件";
+"cleanup.columnCount" = "文件数";
+"cleanup.groupResult" = "找到 %ld 个目录 · %ld 个文件 · %@；跳过 %ld 个条目。";
+"cleanup.permissions" = "设置磁盘访问权限…";
+"cleanup.permissionSummary" = "%ld 个条目因权限限制未能扫描，已跳过。可在「隐私与安全性 → 完全磁盘访问权限」中添加并启用 DockLock，按系统提示重启后重新扫描；部分系统位置仍可能受保护，清理范围不变。";
+"cleanup.issueSummary" = "部分位置未能扫描，已跳过（%ld 条记录）；其余结果可继续检查。";
+"cleanup.moveIssueSummary" = "部分文件未完成核验或移动（%ld 条记录），可能已转移。请先检查恢复目录及清单，再重新扫描。";
+"cleanup.individualDownloads" = "下载文件需展开后逐项核对并勾选。";
+"cleanup.expandHint" = "展开或收起此目录中的候选文件；仅移动勾选文件，不移动整个目录。";

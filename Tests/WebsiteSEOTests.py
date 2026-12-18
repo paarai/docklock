@@ -29,7 +29,7 @@ DOWNLOAD = (
     "https://github.com/paarai/docklock/releases/download/v"
     + VERSION + "/DockLock-" + VERSION + ".dmg"
 )
-PREVIEW_VERSION = "1.3.1"
+PREVIEW_VERSION = "1.3.2"
 PREVIEW_BASE = "https://github.com/paarai/docklock/releases/"
 PREVIEW_DOWNLOAD = PREVIEW_BASE + "download/v" + PREVIEW_VERSION + "/DockLock-" + PREVIEW_VERSION + ".dmg"
 ALTERNATES = {"zh-CN": ROOT_URL, "en": ROOT_URL + "en/", "x-default": ROOT_URL}
@@ -242,28 +242,8 @@ class WebsiteSEOTests(unittest.TestCase):
                 downloads = {href for href in page.anchors
                              if href.startswith("https://github.com/paarai/docklock/releases/")
                              and href.endswith((".dmg", ".zip"))}
-                self.assertEqual(downloads, {DOWNLOAD, DOWNLOAD[:-4] + ".zip", PREVIEW_DOWNLOAD,
-                                            PREVIEW_DOWNLOAD[:-4] + ".zip"},
-                                  "Only the pinned stable and explicitly labeled preview downloads are allowed")
-                relative = "index.html" if language == "zh-CN" else "en/index.html"
-                source = (self.site / relative).read_text(encoding="utf-8")
-                preview = re.search(r'<section id="cleanup"[^>]*>(.*?)</section>', source, re.S)
-                self.assertIsNotNone(preview, "Missing dedicated prerelease section")
-                section = preview.group(0)
-                self.assertIn('data-release-channel="prerelease"', section)
-                self.assertIn("v" + PREVIEW_VERSION, section)
-                preview_links = set(PageParser(section).anchors)
-                for suffix in [".dmg", ".zip"]:
-                    self.assertIn(PREVIEW_DOWNLOAD[:-4] + suffix, preview_links)
-                self.assertIn(PREVIEW_BASE + "download/v" + PREVIEW_VERSION + "/SHA256SUMS.txt", preview_links)
-                self.assertIn(PREVIEW_BASE + "tag/v" + PREVIEW_VERSION, preview_links)
-                outside = source[:preview.start()] + source[preview.end():]
-                self.assertNotIn(PREVIEW_DOWNLOAD, outside, "Preview binary must not replace stable download buttons")
-                self.assertEqual(len(re.findall(r'<article\b[^>]*class="cleanup-tier(?: excluded)?"', section)), 4)
-                for text in (["预发布", "默认不勾选", "高风险排除", "不直接释放空间", "稳定版 v1.2.1"]
-                             if language == "zh-CN" else
-                             ["PRE-RELEASE", "Nothing preselected", "High-risk exclusions", "does not free space", "Stable v1.2.1"]):
-                    self.assertIn(text, section)
+                self.assertEqual(downloads, {DOWNLOAD, DOWNLOAD[:-4] + ".zip"},
+                                  "Only the current stable download links are allowed")
                 self.assertEqual(app.get("installUrl"), canonical + "#install")
                 self.assertIn("install", page.ids)
                 self.assertEqual(app.get("releaseNotes"), RELEASE)

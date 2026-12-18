@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var monitorTimer: Timer?
     private let keepAwake = KeepAwake()
     private var diskCleanupController: DiskCleanupWindowController?
+    private var controlController: DockControlWindowController?
     private var keepAwakeSuspended = false
     private var lastPrefs: DockPrefs?
     private var lastScreens: [ScreenInfo] = []
@@ -343,23 +344,29 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         title.isEnabled = false
         menu.addItem(title)
 
+        let control = NSMenuItem(title: DockUI.text("打开控制中心…", "Open Control Center…"),
+                                 action: #selector(openControlCenter), keyEquivalent: "")
+        control.target = self
+        menu.addItem(control)
+        menu.addItem(.separator())
+
         if screens.count < 2 {
             let hint = NSMenuItem(title: L10n.text("display.single"), action: nil, keyEquivalent: "")
             hint.isEnabled = false
             menu.addItem(hint)
         } else {
-            let lockMenu = NSMenu()
+            let heading = NSMenuItem(title: L10n.text("menu.lockTo"), action: nil, keyEquivalent: "")
+            heading.isEnabled = false
+            menu.addItem(heading)
             for s in screens {
                 let it = NSMenuItem(title: s.name + (s.isMain ? L10n.text("display.mainSuffix") : ""),
                                     action: #selector(pickScreen(_:)), keyEquivalent: "")
                 it.target = self
                 it.representedObject = s.key
                 it.state = (s.id == locked?.id) ? .on : .off
-                lockMenu.addItem(it)
+                it.indentationLevel = 1
+                menu.addItem(it)
             }
-            let lockItem = NSMenuItem(title: L10n.text("menu.lockTo"), action: nil, keyEquivalent: "")
-            lockItem.submenu = lockMenu
-            menu.addItem(lockItem)
         }
 
         menu.addItem(.separator())
@@ -417,6 +424,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
               let language = AppLanguage(rawValue: value) else { return }
         L10n.language = language
         diskCleanupController?.refreshLocalization()
+        controlController?.refresh(force: true)
         // 菜单下次打开时由 menuNeedsUpdate 重建；弹窗立即读取新语言。
         // 不在 AppKit 正在执行子菜单动作时删除菜单项。
     }
@@ -433,6 +441,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     // MARK: 动作
+
+    @objc private func openControlCenter() {
+        if controlController == nil {
+            let controller = DockControlWindowController()
+            controller.snapshotProvider = { [weak self] in
+                guard let self else {
+                    return DockControlSnapshot(screens: [], accessibility: false, moving: false,
+                        awakeEnabled: false, awakeActive: false, awakeSuspended: false,
+                        loginEnabled: false, loginNeedsApproval: false)
+                }
+                let screens = Screens.all()
+                return DockControlSnapshot(screens: screens, targetID: self.lockedScreen?.id,
+                    currentID: DockState.display(on: screens)?.id,
+                    accessibility: TapEngine.accessibilityGranted(prompt: false), moving: self.moveCoordinator.isMoving,
+                    awakeEnabled: UserDefaults.standard.bool(forKey: "preventAutoLock"),
+                    awakeActive: self.keepAwake.isActive, awakeSuspended: self.keepAwakeSuspended,
+                    loginEnabled: SMAppService.mainApp.status == .enabled,
+                    loginNeedsApproval: SMAppService.mainApp.status == .requiresApproval)
+            }
+            controller.selectScreen = { [weak self] key in self?.switchLockTarget(to: key) }
+            controller.toggleAwake = { [weak self] in self?.toggleKeepAwake() }
+            controller.toggleLogin = { [weak self] in self?.toggleLogin() }
+            controller.openCleanup = { [weak self] in self?.openDiskCleanup() }
+            controller.openPermissions = {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                    NSWorkspace.shared.open(url)
+                }
+            }
+            controller.openLoginSettings = { SMAppService.openSystemSettingsLoginItems() }
+            controller.changeLanguage = { [weak self] language in
+                L10n.language = language
+                self?.diskCleanupController?.refreshLocalization()
+            }
+            controlController = controller
+        }
+        controlController?.show()
+    }
 
     @objc private func openDiskCleanup() {
         if diskCleanupController == nil { diskCleanupController = DiskCleanupWindowController() }

@@ -1,87 +1,140 @@
-> **v1.3.1 pre-release / 预发布版:** adds four risk levels and gated Downloads review. Stable v1.2.1 downloads remain unchanged; this is not a new stable release. [Pre-release notes](docs/prerelease-v1.3.1.md) · [Disk cleanup guide](docs/disk-cleanup.md).
+# DockLock —— 把程序坞(Dock)锁定在一块显示器上
 
-# DockLock
+多显示器下,macOS 的 Dock 会在「鼠标停留在某块屏幕的 Dock 热区边缘」约 1~2 秒后跳到那块屏。
+DockLock 在**保留「显示器有单独的空间」**的前提下,把 Dock 固定在你指定的显示器上,不再跟随鼠标跳屏。
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+> 系统自带的替代方案是关闭 系统设置 → 桌面与程序坞 → 「显示器有单独的空间」(需注销),
+> 但那样所有屏幕共享一套空间,Mission Control/全屏行为都会变;DockLock 不需要动这个设置。
 
-**Keep the macOS Dock on the display you choose. Keep your screen awake when your agents need it.**
+## 使用
 
-DockLock is a lightweight menu-bar utility for multi-display workspaces and long-running, screen-driven AI agent tasks.
+1. 运行 `DockLock.app`(建议拷贝到「应用程序」后双击),菜单栏出现 ▢ 图标。
+2. 菜单直接列出目标显示器（无需进入子菜单），并提供 **打开控制中心…**、**防止自动锁屏**、**磁盘清理**、**开机自启**、**关于**、**退出**；顶部显示 Dock 当前所在屏。
+3. 选屏后自动管理锁定机制:选**主屏**时写入零权限系统总闸（仅在 Dock 启动时加载，写键不等于运行中的 Dock 已加载）；选**副屏**时改用边缘钳制保护。
+4. 若自动挪屏未生效(新版 macOS 限制了合成鼠标召唤 Dock),把真实鼠标贴住目标屏的 Dock 方向边缘停 2 秒,App 会弹窗提醒这一步。连续选屏会取消旧移动,清理后执行最后一次选择。
+5. 「开机自启」打开后每次登录自动生效。
+6. 辅助功能权限:边缘钳制/自动挪屏需要授予 DockLock(App 首次启动会引导);主屏锁定不需要任何权限。
 
-[Website](https://docklock.greencat.cc/en/) · [中文官网](https://docklock.greencat.cc/) · [Download DMG — v1.2.1](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.dmg) · [ZIP alternative](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.zip)
+## 开发版控制中心与清理交互
 
-## Features
+- **控制中心**：在同一窗口查看目标显示器、Dock 实际位置、辅助功能权限、防自动锁屏与开机自启。选择屏幕后自动执行原有锁定流程；目标已保存但未到位时可「重试移动」。移动中可选择其他屏幕，仍遵循最后一次请求优先的事务规则。
+- **状态不冒充验收**：「Dock 已在目标屏幕」只说明位置读数，不代表已验证锁定机制。主屏系统配置在 Dock 下次启动时加载；副屏保护需要辅助功能权限。权限入口只打开系统设置，不代替用户授权。
+- **磁盘清理**：按「扫描预览 → 检查并选择 → 确认移入废纸篓」组织界面；搜索会展开匹配文件，隐藏已选项仍计入底部摘要和确认范围。「选中一、二级」只作用于当前匹配项，三级下载始终逐项选择。「取消全选」会清除包括隐藏文件在内的所有选择。
+- 开窗、搜索与改变显示状态不会自动扫描或移动文件；移动仍需确认，默认按钮仍是取消，移入废纸篓不等于已释放空间。
+- 当前改造仅在独立开发构建中，不自动替换应用程序目录中的安装版，也不更新官网稳定版。
 
-- **Choose a display for your Dock.** Main-display locking and secondary-display edge protection are managed automatically.
-- **Keep agent workflows moving.** Optional keep-awake mode helps reduce idle display-sleep interruptions during long-running desktop-agent tasks, without moving the pointer.
-- **Stay in control.** Disable keep-awake or quit the app to release its wake requests; the setting is remembered for your next launch.
-- **Lightweight menu-bar controls.** Select your display, toggle keep-awake, and optionally start at login.
+## 中英文界面
 
-## Install
+App 菜单、状态提示、关于和错误弹窗、帮助说明支持简体中文和 English。
+默认跟随系统首选语言（中文使用简体中文，其他语言回退 English）。
+在菜单 **语言 / Language** 中可手动切换；选择按用户保存，无需重启 App。
+系统自身的权限弹窗和系统错误说明仍由 macOS 的语言设置决定。
 
-1. Download and open **DockLock-1.2.1.dmg**.
-2. Drag **DockLock.app** onto the **Applications** shortcut, then eject the disk image.
-3. Open DockLock from Applications and select your display from the menu-bar menu.
-4. Grant Accessibility access if prompted for secondary-display protection or automatic Dock relocation.
+## 防止自动锁屏
 
-The native app supports **English and 简体中文** across menus, status messages, dialogs, and help. In **语言 / Language**, choose **Follow System**, **English**, or **简体中文**. Your choice is saved on your Mac and takes effect immediately, with no restart. The website and documentation are also bilingual.
+- 点击菜单里的 **防止自动锁屏** 开启/关闭,勾选表示已开启。默认关闭,设置按当前用户保存,下次启动自动恢复。
+- 开启时使用 macOS 电源管理断言保持屏幕唤醒,每 15 秒声明一次用户活动,避免空闲息屏/屏保引起的自动锁屏;不移动鼠标,不修改系统锁屏或电源设置,无需额外权限。
+- 关闭或退出 DockLock 后立即释放保持唤醒请求,之后按系统的空闲计时恢复息屏/锁屏,不会立即锁屏。
+- 手动锁屏、切换用户、手动睡眠或显示器睡眠时暂停,回到活跃会话后自动恢复;暂停时菜单显示「已暂停」。手动开启失败会提示;后台刷新失败会释放请求并记录日志,菜单显示「未生效」,关闭后重新开启即可重试。
+- 锁屏检测使用 macOS 的非公开锁屏通知和会话状态键,并在每次活动声明前复查会话。不同 macOS 版本的屏保/自动锁屏及手动锁屏暂停效果需实机确认,电源断言测试不等同于锁屏场景验收。
+- **不绕过**手动锁屏(⌃⌘Q)、合盖休眠或组织强制安全策略;无法解锁已锁定的电脑。保持屏幕亮起会增加耗电,离开电脑时请关闭或手动锁屏。
 
-The official app is Developer ID signed, uses Hardened Runtime, and is Apple notarized with a stapled ticket. The DMG has its own signing/notarization checks. You do **not** need to disable Gatekeeper.
+## 磁盘清理（开发版新功能）
 
-Current release downloads are **Apple Silicon (arm64)** only. The compilation target is macOS 13.0; that does not mean every macOS 13+ version or hardware configuration has been tested.
+1. 从菜单打开 **磁盘清理…**，点击 **扫描**；只读预览当前用户 `~/Library/Caches` 与 `~/Library/Logs` 中至少 30 天未修改、未访问的普通缓存文件和旧日志。仅打开窗口不会开始扫描或清理。
+2. 默认不勾选任何项。逐项检查路径、类别和文件大小，可先在 Finder 查看；请关闭相关应用。文件年龄不能证明文件已停用，缓存重建也可能让应用短暂变慢。
+3. 点击 **移入废纸篓** 后还需确认，默认按钮为 **取消**。后台重新核对文件身份与状态；已改变、无法访问、不安全的文件跳过。扫描和移动可取消，已完成的移动不会撤销。
+4. 选中文件进入废纸篓中的 `DockLock-<批次>` 恢复目录，保留原相对路径及 JSON 恢复清单；不删除父目录，不自动永久删除。需要恢复时，先退出相关应用，再按清单把文件放回原路径；不要覆盖应用重新生成的文件，先在 Finder 检查冲突。
+5. **移入废纸篓本身不释放磁盘空间**。检查恢复目录后，由你在 Finder 手动清空废纸篓；清空会影响废纸篓中的其他文件，务必一起确认。列表显示的是文件大小，不是保证可释放的容量（APFS 快照、压缩等也可能影响实际空间）。
 
-## Use with AI agents
+不扫描文档、下载、应用数据、系统目录或程序包；跳过符号链接、硬链接及非当前用户文件。不使用管理员权限、不主动要求完全磁盘访问权限；权限拒绝和扫描上限会报告为跳过或不完整。测试只使用隔离临时目录，不清理开发机。此功能尚未加入官网稳定版 v1.2.1 下载，不自动替换安装版。
 
-Enable keep-awake before a long-running screen-driven task to help keep the desktop available. Your agent still needs its own screen-capture, Accessibility, or other permissions; DockLock does not grant them.
+## 锁定机制:全自动双层(用户只选目标屏)
 
-Keep-awake does **not** unlock a computer or bypass manual locking, lid-close sleep, or organization security policies. Screen-saver and automatic-lock behavior can vary by macOS version. Turn it off when the task finishes, and lock the computer when it should no longer remain accessible.
+选屏后 App 自动选择机制:**主屏 → 零权限系统总闸;副屏 → 边缘钳制**。两层也可叠加生效(主屏锁定时总闸+钳制双保险)。
 
-## Light and dark website themes
+### 层 1:系统级锁定(零权限,主屏锁定时自动启用)
 
-The website follows your system preference initially. Use the theme switch to choose light or dark mode; your choice is stored locally in your browser. Both language versions share the same preference.
+2026-11 调研发现 Dock 内部总闸:写入 `com.apple.dock` 域未记载键 `allow-display-switching=false`,Dock 启动时加载后**不再响应贴边换屏**——不是把光标挡在外面,而是让 Dock 根本不理会贴边。
 
-## Privacy and limitations
+| 项目 | 说明 |
+|---|---|
+| **权限** | 无需任何权限、无需 DockLock 常驻运行、跨注销持久 |
+| **生效时机** | 仅 Dock 进程启动时读取(重启 Dock / 注销重登);App 自动写键,是否重启取决于当前切屏分支；仅写入不保证运行中的 Dock 已加载 |
+| **约束** | Dock 重启落屏恒为主屏 → 该机制只能锁定主屏(副屏锁定自动改用边缘钳制) |
+| **实测** | 2026-11-28 终验:登录 Dock 带键加载,钳制关闭状态下光标贴边缘像素行不触发跳屏 |
 
-App preferences and Dock-related input processing stay on your Mac. The app does not implement ads, analytics, or telemetry. The website contains no third-party tracking scripts; downloads are served by GitHub under its own policies.
+### 层 2:边缘钳制(辅助功能权限,副屏锁定时自动启用)
 
-Secondary-display edge protection can affect pointer access near the Dock-side screen edge; clamping is disabled while dragging. Some Dock control behavior relies on undocumented macOS interfaces and can change with system updates.
+| 项目 | 说明 |
+|---|---|
+| **权限** | 辅助功能(必须,App 首次启动会引导) |
+| **原理** | 全局事件 tap 实测发现 Dock 跳屏的真正触发条件是光标**贴住边缘像素行**(距边 0px,接触约 0.3s 即切换)。边缘钳制在事件层面把光标挡在非锁定屏边缘 24px 之外——接触不到边缘像素行,跳屏的触发条件从源头消失 |
+| **代价** | 非锁定屏的 Dock 方向边缘 24px 内光标不可达(点击会落在钳制线上);拖拽操作不受影响 |
+| **实测** | 距边 17px 停留数秒不触发、贴边 0.3s 触发 → 24px 钳制带留足余量 |
 
-This is a **direct-download Mac app, not a Mac App Store app**. Apple notarization is not App Store review or a guarantee of long-term compatibility. Keeping a display on uses additional power.
-
-## Build from source
-
-### v1.3.1 tiered disk cleanup (not in the stable v1.2.1 download)
-
-**Disk Cleanup…** has four risk levels: routine logs, low-risk user/build/tool caches, individually approved Downloads installers/archives, and excluded high-risk data. Only files not modified or accessed for at least 30 days are candidates. The default scan includes levels 1–2 with nothing preselected. Level 3 requires preview opt-in, individual selection and a risk confirmation. Level 4 has no scanner or deletion action. Files are revalidated before moving to a recovery folder in Trash with a JSON manifest.
-
-Documents, photos, Application Support, Docker/Colima volumes, simulator Devices, Xcode Archives/DeviceSupport, system folders, packages, links and keys are excluded. The app never permanently deletes files, empties Trash or requests administrator access. Moving to Trash does not free space until you manually empty it in Finder after review. Close apps/builds first; old files are not guaranteed unused. Automated tests use temporary fixtures only. Existing stable downloads remain unchanged; see the [cleanup and recovery guide](docs/disk-cleanup.md).
-
-Install Xcode Command Line Tools, then run:
+手动恢复系统默认(卸载后若想恢复跟随行为):
 
 ```bash
-./build.sh
+defaults delete com.apple.dock allow-display-switching && killall Dock
 ```
 
-This builds for the host architecture and produces DockLock.app. A local Developer ID identity is preferred; without one, the build uses ad-hoc signing. Rebuilt apps do not inherit the official release's notarization.
+> 曾实现的「挡板窗口」(不可见窗口覆盖热区)经真实鼠标实测**无效**(Dock 的事件层检测不理会窗口),已移除;「强力模式」(重启 Dock)已验证有效但按需求移除。
 
-To sign and notarize your own app, use your own certificate and a locally stored notarytool Keychain profile:
+旧「自检」已移除:合成鼠标事件不能可靠模拟真实 Dock 跳屏触发,不能作为锁定生效的证明。系统大版本更新后应使用真实鼠标在非锁定屏贴边验证。
+
+## 构建
 
 ```bash
-NOTARY_KEYCHAIN_PROFILE=YourNotaryProfile ./build_dist.sh
+./build.sh          # 产出 DockLock.app;优先 Developer ID,无证书时 ad-hoc
 ```
 
-To package an already notarized app into a signed/notarized DMG:
+安装到应用程序目录:
 
 ```bash
-NOTARY_KEYCHAIN_PROFILE=YourNotaryProfile ./build_dmg.sh /absolute/path/DockLock.app
+cp -R DockLock.app /Applications/
 ```
 
-Build outputs and audit logs go into separate local build directories. Never commit private keys, certificates, passwords, or notarization credentials.
+## 回归测试
 
-## Website deployment
+```bash
+bash Tests/VerifyAll.sh              # 安全原生、双语、归档与网站完整测试
+bash Tests/VerifyDiskCleanup.sh      # 隔离目录的磁盘扫描/安全移动测试，不处理本机缓存
+bash Tests/VerifyAll.sh --with-power # 额外跑真实 IOPM 断言生命周期（会刷新用户活动计时）
+python3 Tests/RenderWebsite.py       # 六页面 × 双主题 × 双视口，使用隔离 Chrome profile
+```
 
-Static pages are in `site/` and are deployed using GitHub Actions / GitHub Pages. The Chinese page is at `/`, and English is at `/en/`. The custom domain is `docklock.greencat.cc`, with a DNS-only CNAME to `paarai.github.io` and a retained ownership-verification TXT record.
+事件回归只构造 CGEvent 并调用真实处理函数，不创建 tap、不投递输入。以上不会替换安装版、自动锁屏、睡眠或发布应用；自动化通过不等于真实多显示器/锁屏场景已经验收。详见[修复与测试报告](<docs/code-fix-tests-2026-12-12.md>)。
 
-## Verify downloads
+## 正式站外分发
 
-Use [SHA256SUMS.txt](https://github.com/paarai/docklock/releases/latest/download/SHA256SUMS.txt) from the release to verify the DMG or ZIP. Only use the official signed/notarized release assets.
+当前产品保留完整 Dock 锁定能力,走 **Developer ID + Hardened Runtime + Apple 公证**。这不等于 Mac App Store 上架;当前核心实现不满足 Mac App Store 的公开 API/沙盒要求。
+
+推荐先在本机钥匙串保存 notarytool 凭据,然后只传配置名:
+
+```bash
+NOTARY_KEYCHAIN_PROFILE=DockLockNotary ./build_dist.sh
+```
+
+- 发布构建只写入 `build/dist/<发布批次>`,每次使用独立目录,不覆盖已安装的应用或根目录开发构建,不继承旧成功状态。
+- 只有公证状态为 Accepted、装订及 Gatekeeper 检查全部通过后,才生成批次目录中的 `DockLock-<版本>.zip` 正式分发包。
+- 无公证配置时可运行 `./build_dist.sh --sign-only`,生成 `DockLock-<版本>-signed-unnotarized.zip`;**此包尚未公证,不应当作正式完成的分发包**。
+- 每个批次的 `release-status.json` 记录签名、公证、装订状态及产物 SHA-256,公证结果和错误日志保留供审计。
+- 脚本还支持 App Store Connect API key 文件配置;Apple ID 密码请先安全保存到 notarytool 钥匙串配置,不通过发布脚本参数传递。不要把密码/API 私钥写入代码仓库或聊天。Apple 公证不是对未记载 Dock 接口稳定性的保证。
+- 脚本默认构建本机架构(Apple Silicon 为 arm64),目标系统 macOS 13.0+;完整兼容性范围仍需对应机器实测。
+
+> 分发给别人需要开发者签名与公证;本地自用 ad-hoc 签名即可。
+> 注意:辅助功能权限绑定代码签名,重新构建后如被系统要求重新授权,在
+> 系统设置 → 隐私与安全性 → 辅助功能 里重新勾选 DockLock 即可。
+
+## 原理与实验记录(macOS 27.2 / 26B123 实测)
+
+- Dock 的 layer-20 窗口覆盖「Dock 当前所在显示器」的整个范围,可作为免权限的位置读数。
+- 热区为 Dock 所在方向的屏幕边缘条带(实测深度 ≥64px,约等于 Dock 高度),光标**停留约 1.5~2.5 秒**即切换,切换延迟 ~8ms;自动隐藏关闭时同样触发。
+- **关键发现**:Dock 跳屏的真正触发是光标**贴住边缘像素行**(0px,接触 ~0.3s 即切,与停留时长无关);距边 17px 停留数秒不触发。登录时启动的 Dock 才有"热边跟随"行为;会话中途被 `killall`/launchd 重新拉起的 Dock **没有**该行为,并且启动时固定落在主显示器(与光标位置无关)。曾据此实现「强力模式」(重启 Dock 锁定主屏)并验证有效,后按需求移除——若未来需要,实验记录仍可复现。
+- 全局事件 tap 改写坐标会连带移动真实光标(没有"只骗 Dock 不动光标"的通道),因此边缘钳制采用小带宽(24px)设计,把对正常使用的影响压到最小,并放过了拖拽场景。
+
+## 已知限制
+
+- 多显示器热插拔、睡眠唤醒、Dock 方向/大小调整会自动重建(监听系统通知 + 0.5s 偏好轮询),若极端情况下未恢复,重启 DockLock 即可。
+- 一个 DockLock 实例只对当前登录用户生效(每个用户账号可各自运行)。

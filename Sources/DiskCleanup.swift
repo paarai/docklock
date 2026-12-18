@@ -36,6 +36,7 @@ struct DiskCleanupScan {
     let truncated: Bool
     let cancelled: Bool
     var errors: [String] = []
+    var permissionDeniedCount: Int = 0
     var totalBytes: Int64 { items.reduce(0) { CleanupIO.addBytes($0, $1.bytes) } }
 }
 
@@ -209,8 +210,10 @@ fileprivate enum CleanupIO {
             throw failure("create directory \(name)")
         }
         var before = stat()
-        guard fstatat(parent, name, &before, AT_SYMLINK_NOFOLLOW) == 0,
-              isDirectory(before), before.st_uid == getuid() else {
+        guard fstatat(parent, name, &before, AT_SYMLINK_NOFOLLOW) == 0 else {
+            throw failure("stat destination directory \(name)")
+        }
+        guard isDirectory(before), before.st_uid == getuid() else {
             throw CleanupFailure(description: "Unsafe/non-owned directory: \(name)")
         }
         let fd = openat(parent, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
@@ -325,22 +328,33 @@ final class DiskCleanup {
         var skipped = 0, enumerated = 0
         var truncated = false
         var errors: [String] = []
+        var permissionDenied = 0
         let token = UUID(), reference = now()
-        func report(_ message: String) { if errors.count < 100 { errors.append(message) } }
+        func report(_ message: String, code: Int32? = nil) {
+            if code == EACCES || code == EPERM { permissionDenied += 1 }
+            if errors.count < 100 { errors.append(message) }
+        }
         func walk(_ fd: Int32, relative: String, category: DiskCleanupCategory,
                   parents: [CleanupDirectoryStamp], depth: Int, recursive: Bool) {
             guard !cancellation.isCancelled && !truncated else { return }
             guard depth <= 128 else { skipped += 1; report("Depth limit skipped: \(relative)"); return }
             let duplicate = dup(fd)
-            guard duplicate >= 0 else { skipped += 1; report(CleanupIO.failure("dup \(relative)").description); return }
+            guard duplicate >= 0 else {
+                let error = CleanupIO.failure("dup \(relative)")
+                skipped += 1; report(error.description, code: error.code); return
+            }
             guard let stream = fdopendir(duplicate) else {
-                Darwin.close(duplicate); skipped += 1; report(CleanupIO.failure("enumerate \(relative)").description); return
+                let error = CleanupIO.failure("enumerate \(relative)")
+                Darwin.close(duplicate); skipped += 1; report(error.description, code: error.code); return
             }
             defer { closedir(stream) }
             while !cancellation.isCancelled && !truncated {
                 errno = 0
                 guard let entry = readdir(stream) else {
-                    if errno != 0 { skipped += 1; report(CleanupIO.failure("read directory \(relative)").description) }
+                    if errno != 0 {
+                        let error = CleanupIO.failure("read directory \(relative)")
+                        skipped += 1; report(error.description, code: error.code)
+                    }
                     break
                 }
                 let decodedName = withUnsafePointer(to: &entry.pointee.d_name) {
@@ -354,7 +368,8 @@ final class DiskCleanup {
                 let path = relative + "/" + name
                 var info = stat()
                 guard fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) == 0 else {
-                    skipped += 1; report(CleanupIO.failure("stat \(path)").description); continue
+                    let error = CleanupIO.failure("stat \(path)")
+                    skipped += 1; report(error.description, code: error.code); continue
                 }
                 if CleanupIO.isDirectory(info) {
                     guard recursive, DiskCleanupPolicy.acceptsFile(category: category, relativePath: path + "/probe.log") else {
@@ -374,7 +389,7 @@ final class DiskCleanup {
                         }
                         walk(child, relative: path, category: category,
                              parents: parents + [CleanupDirectoryStamp(name: name, info: current)], depth: depth + 1, recursive: recursive)
-                    } catch { skipped += 1; report("\(path): \(error)") }
+                    } catch { skipped += 1; report("\(path): \(error)", code: (error as? CleanupFailure)?.code) }
                 } else {
                     errno = 0
                     if eligible(info, parent: fd, name: name, category: category, relativePath: path, reference: reference) {
@@ -385,7 +400,7 @@ final class DiskCleanup {
                         if items.count >= candidateLimit { truncated = true }
                     } else {
                         skipped += 1
-                        if errno == EACCES || errno == EPERM { report("Permission skipped: \(path)") }
+                        if errno == EACCES || errno == EPERM { report("Permission skipped: \(path)", code: errno) }
                     }
                 }
             }
@@ -408,14 +423,14 @@ final class DiskCleanup {
                     } catch let error as CleanupFailure where error.code == ENOENT {
                         // Optional roots are commonly absent; absence is not a scan error.
                         continue
-                    } catch { skipped += 1; report("\(relative) skipped: \(error)") }
+                    } catch { skipped += 1; report("\(relative) skipped: \(error)", code: (error as? CleanupFailure)?.code) }
                 }
-            } catch { skipped += 1; report("Scan refused: \(error)") }
+            } catch { skipped += 1; report("Scan refused: \(error)", code: (error as? CleanupFailure)?.code) }
         }
         items.sort { $0.relativePath < $1.relativePath }
         for item in items { allowed[item.id] = item }
         return DiskCleanupScan(items: items, skippedCount: skipped, truncated: truncated,
-                               cancelled: cancellation.isCancelled, errors: errors)
+                               cancelled: cancellation.isCancelled, errors: errors, permissionDeniedCount: permissionDenied)
     }
 
     func moveToTrash(_ items: [DiskCleanupItem], cancellation: DiskCleanupCancellation,

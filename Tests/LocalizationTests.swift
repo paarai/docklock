@@ -89,7 +89,9 @@ struct LocalizationTests {
             precondition(languages.items.allSatisfy { $0.action != nil && $0.target === delegate })
             let lock = menu.items.first { $0.title == translations["menu.lockTo"]! }
             if let lock {
-                precondition(lock.submenu!.items.allSatisfy { $0.action != nil && $0.representedObject is String })
+                precondition(lock.submenu == nil && !lock.isEnabled)
+                let displays = menu.items.filter { $0.indentationLevel == 1 }
+                precondition(!displays.isEmpty && displays.allSatisfy { $0.action != nil && $0.representedObject is String })
             } else {
                 precondition(menu.items.contains { $0.title == translations["display.single"]! })
             }
@@ -110,6 +112,7 @@ struct LocalizationTests {
         print("PASS: English → Chinese → English bundle lookup, real AppKit menu generation and language checkmarks")
         print("PASS: disk cleanup menu/window translations, empty preview and disabled non-default move action; no scan or cleanup invoked")
         try DiskCleanupWindowTests.run()
+        DockControlWindowTests.run()
         print("PASS: no app launch, Dock changes, login changes, or persistent user preferences modified")
     }
 }
