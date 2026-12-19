@@ -10,6 +10,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var monitorTimer: Timer?
     private let keepAwake = KeepAwake()
     private var diskCleanupController: DiskCleanupWindowController?
+    private var developerCleanupController: DeveloperCleanupWindowController?
     private var controlController: DockControlWindowController?
     private var keepAwakeSuspended = false
     private var lastPrefs: DockPrefs?
@@ -103,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationWillTerminate(_ note: Notification) {
         isTerminating = true
         diskCleanupController?.cancelPendingWork()
+        developerCleanupController?.cancelPendingWork()
         moveCoordinator.cancel()
         moveCursorVisibility.setHidden(false)
         monitorTimer?.invalidate()
@@ -386,6 +388,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         cleanup.target = self
         menu.addItem(cleanup)
 
+        let developerCleanup = NSMenuItem(title: L10n.text("developer.title"), action: #selector(openDeveloperCleanup), keyEquivalent: "")
+        developerCleanup.target = self
+        menu.addItem(developerCleanup)
+
         let login = NSMenuItem(title: L10n.text("menu.login"), action: #selector(toggleLogin), keyEquivalent: "")
         login.target = self
         login.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
@@ -424,6 +430,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
               let language = AppLanguage(rawValue: value) else { return }
         L10n.language = language
         diskCleanupController?.refreshLocalization()
+        developerCleanupController?.refreshLocalization()
         controlController?.refresh(force: true)
         // 菜单下次打开时由 menuNeedsUpdate 重建；弹窗立即读取新语言。
         // 不在 AppKit 正在执行子菜单动作时删除菜单项。
@@ -464,6 +471,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             controller.toggleAwake = { [weak self] in self?.toggleKeepAwake() }
             controller.toggleLogin = { [weak self] in self?.toggleLogin() }
             controller.openCleanup = { [weak self] in self?.openDiskCleanup() }
+            controller.openDeveloperCleanup = { [weak self] in self?.openDeveloperCleanup() }
             controller.openPermissions = {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
                     NSWorkspace.shared.open(url)
@@ -482,6 +490,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openDiskCleanup() {
         if diskCleanupController == nil { diskCleanupController = DiskCleanupWindowController() }
         diskCleanupController?.show()
+    }
+
+    @objc private func openDeveloperCleanup() {
+        if developerCleanupController == nil { developerCleanupController = DeveloperCleanupWindowController() }
+        developerCleanupController?.show()
     }
 
     @objc private func pickScreen(_ sender: NSMenuItem) {

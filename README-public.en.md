@@ -6,7 +6,7 @@
 
 DockLock is a lightweight menu-bar utility for multi-display workspaces and long-running, screen-driven AI agent tasks.
 
-[Website](https://docklock.greencat.cc/en/) · [中文官网](https://docklock.greencat.cc/) · [Download DMG — v1.3.2](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.2.dmg) · [ZIP alternative](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.2.zip)
+[Website](https://docklock.greencat.cc/en/) · [中文官网](https://docklock.greencat.cc/) · [Download DMG — v1.2.1](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.dmg) · [ZIP alternative](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.zip)
 
 ## Features
 
@@ -17,7 +17,7 @@ DockLock is a lightweight menu-bar utility for multi-display workspaces and long
 
 ## Install
 
-1. Download and open **DockLock-1.3.2.dmg**.
+1. Download and open **DockLock-1.2.1.dmg**.
 2. Drag **DockLock.app** onto the **Applications** shortcut, then eject the disk image.
 3. Open DockLock from Applications and select your display from the menu-bar menu.
 4. Grant Accessibility access if prompted for secondary-display protection or automatic Dock relocation.
@@ -48,7 +48,7 @@ This is a **direct-download Mac app, not a Mac App Store app**. Apple notarizati
 
 ## Build from source
 
-### v1.3.0 development disk cleanup (not in the stable v1.3.2 download)
+### v1.3.0 development disk cleanup (not in the stable v1.2.1 download)
 
 The current development source adds **Disk Cleanup…** to the menu. It previews ordinary user cache files and old logs not modified or accessed for at least 30 days. Nothing is preselected; moving checked files requires confirmation with Cancel as the default. Files are revalidated before moving to a DockLock recovery folder in Trash with relative paths and a JSON manifest. Close related apps and review the files first.
 

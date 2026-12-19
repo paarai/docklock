@@ -1,6 +1,6 @@
 # Disk Cleanup / 磁盘清理
 
-This feature is in v1.3.1 pre-release source. It does not change the stable v1.2.1 download or mark the pre-release as Latest.
+This cleanup feature is part of the v1.3.2 source and stable distribution.
 
 ## Preview, choose, confirm
 
@@ -31,7 +31,7 @@ Automated tests use isolated temporary fixtures and real AppKit controls. They d
 
 ## 中文说明
 
-此功能属于 v1.3.1 预发布版；稳定版 v1.2.1 下载不变，不标记为 Latest。
+此清理功能属于 v1.3.2 正式源码与分发内容。
 
 在菜单打开 **磁盘清理…**，选择风险范围后扫描。默认不扫描、不勾选。一级是旧普通日志；二级是用户缓存、Xcode DerivedData、模拟器缓存及指定包管理/工具缓存，可能重建或重新下载；默认范围为一、二级。三级仅下载目录顶层的旧安装包和压缩包，先授权预览、逐项勾选、再确认没有唯一数据或已有备份，批量选择不包含三级。四级为文档、照片、应用数据、Docker/Colima 卷、模拟器设备、Xcode 归档/设备支持、证书私钥、系统和原废纸篓内容，不提供扫描删除入口。
 
@@ -42,3 +42,11 @@ Automated tests use isolated temporary fixtures and real AppKit controls. They d
 恢复目录保留相对路径和 JSON 清单，不删除原父目录，不依赖 Finder「放回原处」。恢复前退出相关应用并检查冲突，不要直接覆盖新生成的文件。
 
 **移入废纸篓本身不释放空间**；检查废纸篓中的全部内容后，再由你在 Finder 手动清空，这也会永久删除其中其他文件。文件大小不是保证可释放的容量。任意恶意同用户并发修改不能绝对防止；异常未验证移动需按清单中的原路径和已观察到的目的路径手动核查。隔离测试不等于全部真实缓存、权限、多屏、锁屏及睡眠场景验收。
+
+## 开发者缓存清理（v1.3.2+）
+
+单独的 **开发者缓存（可重建）** 入口只做显式操作：先点 **预览开发者缓存**，默认不选中任何项；选中后点 **永久删除所选缓存…**，确认框默认 **取消**，必须主动勾选不可恢复提示才能执行。
+
+白名单来自实际 `cleanup-disk.sh` 中验证过可释放空间、且可重建的类别：npm/yarn/uv/pip/poetry/Codex runtime/Playwright/Maven/Gradle 缓存，Homebrew/SwiftPM/GeoServices 系统包缓存，Chrome/Firefox/Edge 缓存，以及 Xcode DerivedData。仅缓存根目录进入预览；符号链接、硬链接、非当前用户文件、包含非常规条目的目录不会进入清单。
+
+明确排除：废纸篓、Xcode Archives、DeviceSupport、模拟器设备、Documents、Git 历史、Containers、Downloads、个人应用数据。删除不进入废纸篓且不可撤销；不会安装 launchd 定时任务。扫描大小不是释放容量保证，APFS 回收可能有延迟。测试使用隔离临时 home，不清理真实用户缓存。

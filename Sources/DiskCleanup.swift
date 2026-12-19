@@ -56,7 +56,7 @@ final class DiskCleanupCancellation: @unchecked Sendable {
     func cancel() { lock.lock(); cancelled = true; lock.unlock() }
 }
 
-fileprivate struct CleanupDirectoryStamp: Equatable {
+struct CleanupDirectoryStamp: Equatable {
     let name: String
     let device: Int64
     let inode: UInt64
@@ -106,13 +106,13 @@ fileprivate struct CleanupSnapshot: Equatable {
     let parents: [CleanupDirectoryStamp]
 }
 
-fileprivate struct CleanupFailure: Error, CustomStringConvertible {
+struct CleanupFailure: Error, CustomStringConvertible {
     let description: String
     var code: Int32? = nil
 }
 
 /// All descriptors remain pinned until the operation finishes. No ancestor is resolved through a symlink.
-fileprivate final class CleanupDirectoryChain {
+final class CleanupDirectoryChain {
     var descriptors: [Int32] = []
     var stamps: [CleanupDirectoryStamp] = []
     var last: Int32 { descriptors.last! }
@@ -167,7 +167,7 @@ fileprivate final class CleanupDirectoryChain {
     }
 }
 
-fileprivate enum CleanupIO {
+enum CleanupIO {
     static let lockedFlags = UInt32(UF_IMMUTABLE | SF_IMMUTABLE | UF_APPEND | SF_APPEND)
     static func isDirectory(_ info: stat) -> Bool { (info.st_mode & S_IFMT) == S_IFDIR }
     static func validComponent(_ name: String) -> Bool {
@@ -229,7 +229,7 @@ fileprivate enum CleanupIO {
     }
 
     // Write planned recovery information durably before any source rename. Temporary files are retained on failure.
-    static func writeManifest(_ manifest: CleanupManifest, directory: Int32) throws {
+    fileprivate static func writeManifest(_ manifest: CleanupManifest, directory: Int32) throws {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .iso8601

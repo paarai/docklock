@@ -31,7 +31,7 @@ SCREENSHOT = {language: "/images/docklock-menu-" + suffix + ".png"
 RELEASE_BASE = "https://github.com/paarai/docklock/releases/"
 # Website advertises the stable release, not an unreleased/prerelease app build.
 # Update this together with the visible downloads when promoting a stable release.
-STABLE_VERSION = "1.3.2"
+STABLE_VERSION = "1.3.3"
 RELEASE = RELEASE_BASE + "tag/v" + STABLE_VERSION
 DOWNLOAD = RELEASE_BASE + "download/v" + STABLE_VERSION + "/DockLock-" + STABLE_VERSION + ".dmg"
 ZIP_DOWNLOAD = DOWNLOAD[:-4] + ".zip"

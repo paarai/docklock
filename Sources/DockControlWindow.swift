@@ -34,6 +34,7 @@ final class DockControlWindowController: NSWindowController {
     var toggleAwake: (() -> Void)?
     var toggleLogin: (() -> Void)?
     var openCleanup: (() -> Void)?
+    var openDeveloperCleanup: (() -> Void)?
     var openPermissions: (() -> Void)?
     var openLoginSettings: (() -> Void)?
     var changeLanguage: ((AppLanguage) -> Void)?
@@ -219,6 +220,13 @@ final class DockControlWindowController: NSWindowController {
         let cleanRow = DockDesign.card([horizontal([symbol("internaldrive", tint: DockDesign.accent, size: 22), cleanInfo, NSView(), cleanButton])],
                                        spacing: 0, inset: NSEdgeInsets(top: 17, left: 16, bottom: 17, right: 16))
         body.addArrangedSubview(cleanRow)
+        let devInfo = vertical([label(DockUI.text("开发者缓存", "Developer caches"), size: 13, weight: .semibold), label(DockUI.text("包管理器 / 浏览器 / Xcode DerivedData · 可重建", "Package-manager / browser / Xcode DerivedData · rebuildable"), secondary: true)])
+        let devButton = DockDesign.pill(DockUI.text("打开…", "Open…"), target: self, action: #selector(developerCleanup))
+        devButton.widthAnchor.constraint(equalToConstant: 86).isActive = true
+        devButton.heightAnchor.constraint(equalToConstant: 34).isActive = true
+        let devRow = DockDesign.card([horizontal([symbol("hammer", tint: DockDesign.accent, size: 22), devInfo, NSView(), devButton])],
+                                     spacing: 0, inset: NSEdgeInsets(top: 17, left: 16, bottom: 17, right: 16))
+        body.addArrangedSubview(devRow)
         let language = NSPopUpButton(frame: .zero, pullsDown: false)
         for (selection, key) in [(AppLanguage.system, "language.system"), (.english, "language.english"), (.simplifiedChinese, "language.chinese")] {
             language.addItem(withTitle: L10n.text(key))
@@ -291,6 +299,7 @@ final class DockControlWindowController: NSWindowController {
     @objc private func awakeChanged() { toggleAwake?(); refresh(force: true) }
     @objc private func loginChanged() { toggleLogin?(); refresh(force: true) }
     @objc private func cleanup() { openCleanup?() }
+    @objc private func developerCleanup() { openDeveloperCleanup?() }
     @objc private func permissions() { openPermissions?() }
     @objc private func loginSettings() { openLoginSettings?() }
     @objc private func languageChanged(_ sender: NSPopUpButton) {

@@ -79,7 +79,7 @@ struct LocalizationTests {
             precondition(L10n.text("missing.key") == "missing.key")
             let menu = NSMenu()
             delegate.menuNeedsUpdate(menu)
-            for key in ["menu.keepAwake", "menu.diskCleanup", "menu.login", "menu.about", "menu.quit", "menu.language"] {
+            for key in ["menu.keepAwake", "menu.diskCleanup", "developer.title", "menu.login", "menu.about", "menu.quit", "menu.language"] {
                 precondition(menu.items.contains { $0.title.hasPrefix(translations[key]!) }, "Missing translated menu: \(key)")
             }
             let languages = menu.items.first { $0.title == translations["menu.language"]! }!.submenu!
@@ -108,6 +108,13 @@ struct LocalizationTests {
             precondition(buttons.first { $0.title == translations["cleanup.scan"]! }!.isEnabled)
             precondition(!buttons.first { $0.title == translations["cleanup.selectAll"]! }!.isEnabled)
             precondition(views.compactMap { $0 as? NSTableView }.first!.numberOfRows == 0)
+            let devWindow = DeveloperCleanupWindowController(cleanup: DeveloperCleanup(home: FileManager.default.temporaryDirectory))
+            devWindow.refreshLocalization()
+            let devViews = allSubviews(devWindow.window!.contentView!)
+            let devButtons = devViews.compactMap { $0 as? NSButton }
+            precondition(devButtons.first { $0.title == translations["developer.scan"]! } != nil)
+            precondition(devButtons.first { $0.title == translations["developer.delete"]! }!.isEnabled == false)
+            devWindow.window?.close()
         }
         print("PASS: English → Chinese → English bundle lookup, real AppKit menu generation and language checkmarks")
         print("PASS: disk cleanup menu/window translations, empty preview and disabled non-default move action; no scan or cleanup invoked")

@@ -1,4 +1,10 @@
-## DockLock 1.3.2 — Apple Silicon
+## DockLock 1.3.3 — Developer cache cleanup
+
+New **Developer caches (rebuildable)**: open it from the menu or Control Center, preview first, then explicitly confirm permanent deletion of package-manager caches, browser/system caches and Xcode DerivedData. Trash, Xcode Archives, DeviceSupport, simulator devices, Documents, Git history, Containers and personal app data stay excluded. Cancel is the default, an irreversible-action checkbox is required, and no scheduled task is installed. See the [disk cleanup guide](https://github.com/paarai/docklock/blob/main/docs/disk-cleanup.md).
+
+---
+
+## DockLock 1.2.1 — Apple Silicon
 
 Keep your Dock on the display you choose, and help long-running desktop AI agents avoid idle display-sleep interruptions.
 
@@ -15,11 +21,11 @@ Keep your Dock on the display you choose, and help long-running desktop AI agent
 
 ### Download and install
 
-1. Download and open **[DockLock-1.3.2.dmg](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.2.dmg)**.
+1. Download and open **[DockLock-1.2.1.dmg](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.dmg)**.
 2. Drag **DockLock.app** to **Applications**, then eject the disk image and launch the app.
 3. Select your display from the menu bar. Grant Accessibility access if prompted for secondary-display protection or automatic Dock relocation.
 
-A **[DockLock-1.3.2.zip](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.2.zip)** alternative is also available. Downloads are **Apple Silicon (arm64)** only. The compilation target is macOS 13.0; not every macOS version or hardware configuration has been tested.
+A **[DockLock-1.2.1.zip](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.zip)** alternative is also available. Downloads are **Apple Silicon (arm64)** only. The compilation target is macOS 13.0; not every macOS version or hardware configuration has been tested.
 
 The official app uses **Developer ID signing and Hardened Runtime**; the app and DMG are **Apple notarized with stapled tickets**. You do not need to disable Gatekeeper or other system security features.
 

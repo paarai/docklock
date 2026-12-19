@@ -1,4 +1,10 @@
-## DockLock 1.3.2 — Apple Silicon
+## DockLock 1.3.3 — 开发者缓存清理
+
+新增“开发者缓存（可重建）”：从菜单或控制中心打开，先预览，再显式确认后永久删除包管理器缓存、浏览器/系统缓存和 Xcode DerivedData。保留废纸篓、Xcode Archives、DeviceSupport、模拟器设备、文稿、Git 历史、Containers 和个人应用数据。确认默认取消，且必须勾选不可恢复提示；不自动安装定时任务。详细边界见 [磁盘清理说明](https://github.com/paarai/docklock/blob/main/docs/disk-cleanup.md)。
+
+---
+
+## DockLock 1.2.1 — Apple Silicon
 
 把 macOS Dock 固定在你选择的显示器上，并减少长时间 AI Agent 桌面任务被空闲息屏打断。
 
@@ -15,11 +21,11 @@
 
 ### 下载与安装
 
-1. 下载并打开 **[DockLock-1.3.2.dmg](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.2.dmg)**。
+1. 下载并打开 **[DockLock-1.2.1.dmg](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.dmg)**。
 2. 把 **DockLock.app** 拖到 **Applications（应用程序）**，推出磁盘镜像后启动应用。
 3. 从菜单栏选择目标显示器。副屏边缘保护及自动挪动 Dock 如有提示，需要授予辅助功能权限。
 
-也可使用 **[DockLock-1.3.2.zip](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.2.zip)** 备用包。当前下载仅为 **Apple Silicon（arm64）**；编译最低目标为 macOS 13.0，但并非所有系统版本或硬件均已实测兼容。
+也可使用 **[DockLock-1.2.1.zip](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.zip)** 备用包。当前下载仅为 **Apple Silicon（arm64）**；编译最低目标为 macOS 13.0，但并非所有系统版本或硬件均已实测兼容。
 
 正式应用使用 **Developer ID 签名与 Hardened Runtime**；应用和 DMG 均通过 **Apple 公证并装订票据**。无需关闭 Gatekeeper 或其他系统安全功能。
 
