@@ -12,19 +12,42 @@ enum DeveloperCleanupKind: String, CaseIterable {
 
     var chineseTitle: String {
         switch self {
-        case .tools: return "包管理器缓存"
-        case .system: return "系统 / 包缓存"
+        case .tools: return "开发工具缓存"
+        case .system: return "系统缓存"
         case .browser: return "浏览器缓存"
-        case .xcode: return "Xcode DerivedData"
+        case .xcode: return "编译缓存"
         }
     }
 
     var englishTitle: String {
         switch self {
-        case .tools: return "Package-manager caches"
-        case .system: return "System / package caches"
+        case .tools: return "Developer tool caches"
+        case .system: return "System caches"
         case .browser: return "Browser caches"
-        case .xcode: return "Xcode DerivedData"
+        case .xcode: return "Build cache"
+        }
+    }
+}
+
+/// User-facing sections. The detail remains deliberately nested behind a disclosure;
+/// the primary table shows broad, plain-language groups instead of every cache path.
+enum DeveloperCleanupSection: String, CaseIterable {
+    case ordinary
+    case developerTools
+
+    var kinds: Set<DeveloperCleanupKind> {
+        switch self {
+        case .ordinary: return [.system, .browser, .xcode]
+        case .developerTools: return [.tools]
+        }
+    }
+}
+
+extension DeveloperCleanupKind {
+    var section: DeveloperCleanupSection {
+        switch self {
+        case .tools: return .developerTools
+        case .system, .browser, .xcode: return .ordinary
         }
     }
 }
@@ -47,9 +70,9 @@ enum DeveloperCleanupPolicy {
         DeveloperCleanupRoot(relativePath: ".cache/ms-playwright", kind: .tools, existsRequired: false),
         DeveloperCleanupRoot(relativePath: ".m2/repository", kind: .tools, existsRequired: false),
         DeveloperCleanupRoot(relativePath: ".gradle/caches", kind: .tools, existsRequired: false),
-        DeveloperCleanupRoot(relativePath: "Library/Caches/Homebrew", kind: .system, existsRequired: false),
-        DeveloperCleanupRoot(relativePath: "Library/Caches/pip", kind: .system, existsRequired: false),
-        DeveloperCleanupRoot(relativePath: "Library/Caches/org.swift.swiftpm", kind: .system, existsRequired: false),
+        DeveloperCleanupRoot(relativePath: "Library/Caches/Homebrew", kind: .tools, existsRequired: false),
+        DeveloperCleanupRoot(relativePath: "Library/Caches/pip", kind: .tools, existsRequired: false),
+        DeveloperCleanupRoot(relativePath: "Library/Caches/org.swift.swiftpm", kind: .tools, existsRequired: false),
         DeveloperCleanupRoot(relativePath: "Library/Caches/GeoServices", kind: .system, existsRequired: false),
         DeveloperCleanupRoot(relativePath: "Library/Caches/com.apple.helpd", kind: .system, existsRequired: false),
         DeveloperCleanupRoot(relativePath: "Library/Caches/com.apple.appstoreagent", kind: .system, existsRequired: false),

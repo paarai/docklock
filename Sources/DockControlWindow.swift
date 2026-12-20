@@ -220,7 +220,7 @@ final class DockControlWindowController: NSWindowController {
         let cleanRow = DockDesign.card([horizontal([symbol("internaldrive", tint: DockDesign.accent, size: 22), cleanInfo, NSView(), cleanButton])],
                                        spacing: 0, inset: NSEdgeInsets(top: 17, left: 16, bottom: 17, right: 16))
         body.addArrangedSubview(cleanRow)
-        let devInfo = vertical([label(DockUI.text("开发者缓存", "Developer caches"), size: 13, weight: .semibold), label(DockUI.text("包管理器 / 浏览器 / Xcode DerivedData · 可重建", "Package-manager / browser / Xcode DerivedData · rebuildable"), secondary: true)])
+        let devInfo = vertical([label(DockUI.text("可重建缓存", "Rebuildable caches"), size: 13, weight: .semibold), label(DockUI.text("普通缓存、开发工具缓存 · 先预览再清理", "Everyday and developer tool caches · preview first"), secondary: true)])
         let devButton = DockDesign.pill(DockUI.text("打开…", "Open…"), target: self, action: #selector(developerCleanup))
         devButton.widthAnchor.constraint(equalToConstant: 86).isActive = true
         devButton.heightAnchor.constraint(equalToConstant: 34).isActive = true

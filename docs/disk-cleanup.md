@@ -47,6 +47,9 @@ Automated tests use isolated temporary fixtures and real AppKit controls. They d
 
 单独的 **开发者缓存（可重建）** 入口只做显式操作：先点 **预览开发者缓存**，默认不选中任何项；选中后点 **永久删除所选缓存…**，确认框默认 **取消**，必须主动勾选不可恢复提示才能执行。
 
+- 扫描后主表按用户能理解的方式只显示两个**分类汇总行**：**普通缓存**（系统/包缓存、浏览器缓存、Xcode DerivedData）和**开发工具缓存**（npm/yarn/uv/pip/poetry/Codex runtime/Playwright/Maven/Gradle/Homebrew/SwiftPM 等）。每行显示分类总大小与分类复选框；勾选即选中该类全部已扫描的缓存根目录，部分选中显示混合态，再点可取消整类。
+- 每个分类默认折叠；点三角才显示具体缓存根目录、类型、文件数和大小。路径过长时中间省略，完整路径在 tooltip 中。不展开也能直接按类选择。
+
 白名单来自实际 `cleanup-disk.sh` 中验证过可释放空间、且可重建的类别：npm/yarn/uv/pip/poetry/Codex runtime/Playwright/Maven/Gradle 缓存，Homebrew/SwiftPM/GeoServices 系统包缓存，Chrome/Firefox/Edge 缓存，以及 Xcode DerivedData。仅缓存根目录进入预览；符号链接、硬链接、非当前用户文件、包含非常规条目的目录不会进入清单。
 
 明确排除：废纸篓、Xcode Archives、DeviceSupport、模拟器设备、Documents、Git 历史、Containers、Downloads、个人应用数据。删除不进入废纸篓且不可撤销；不会安装 launchd 定时任务。扫描大小不是释放容量保证，APFS 回收可能有延迟。测试使用隔离临时 home，不清理真实用户缓存。

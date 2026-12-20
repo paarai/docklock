@@ -55,6 +55,38 @@ struct DeveloperCleanupTests {
         precondition(scanButton.isEnabled && !deleteButton.isEnabled)
         precondition(manager.fileExists(atPath: npm.path) && manager.fileExists(atPath: derived.path))
         print("PASS developer-window/opening-is-read-only-nothing-selected")
+        // The primary table must be plain-language categories, not individual cache paths.
+        controller.beginScanForTests()
+        let deadline = Date().addingTimeInterval(8)
+        while !scanButton.isEnabled && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
+        let afterScan = views.compactMap { $0 as? NSTableView }.first!
+        precondition(afterScan.numberOfRows == 2, "Main scan result must show exactly two broad categories, got \(afterScan.numberOfRows)")
+        let sectionButton = controller.tableView(afterScan, viewFor: afterScan.tableColumns[1], row: 0) as! NSButton
+        precondition(sectionButton.title.contains(L10n.text("developer.section.ordinary")) || sectionButton.title.contains(L10n.text("developer.section.developerTools")))
+        let categoryCheck = controller.tableView(afterScan, viewFor: afterScan.tableColumns[0], row: 0) as? NSButton
+        precondition(categoryCheck != nil, "Ordinary cache class needs its own checkbox")
+        categoryCheck!.performClick(nil)
+        precondition(deleteButton.isEnabled, "Selecting a category must enable deletion without expanding details")
+        // Choosing a whole category must include every cache root in that class.
+        let ordinaryRoots = scan.items.filter { $0.kind.section == .ordinary }
+        precondition(ordinaryRoots.count > 1)
+        let selectAllClass = controller.tableView(afterScan, viewFor: afterScan.tableColumns[0], row: 0) as! NSButton
+        precondition(selectAllClass.state == .on, "Category checkbox must reflect a full selection")
+        selectAllClass.performClick(nil)
+        precondition(!deleteButton.isEnabled, "Unchecking a category must clear its whole class")
+        // Expand to reveal paths; the detail remains available for curious users.
+        sectionButton.performClick(nil)
+        precondition(afterScan.numberOfRows > 2, "Expanding a category must reveal its cache locations")
+        // The default-width table must keep every column inside the visible viewport.
+        afterScan.layoutSubtreeIfNeeded()
+        let viewport = afterScan.enclosingScrollView!.contentView.bounds
+        let lastColumn = afterScan.tableColumns.count - 1
+        precondition(afterScan.rect(ofColumn: lastColumn).maxX <= viewport.width + 1,
+                     "Size column must fit in the default table viewport")
+        precondition(afterScan.tableColumns.allSatisfy {
+            controller.tableView(afterScan, viewFor: $0, row: 0) != nil
+        }, "Every column must provide a cell for category rows")
+        print("PASS developer-window/category-focused-table-class-selection-and-disclosure")
         let selected = Array(scan.items.prefix(2))
         let alert = controller.confirmationAlert(for: selected)
         precondition(alert.buttons.count == 2 && alert.buttons[0].title == L10n.text("developer.cancel") && alert.buttons[0].keyEquivalent == "\r")

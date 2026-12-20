@@ -9,6 +9,7 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
     private var isWorking = false
     private var items: [DeveloperCleanupItem] = []
     private var checked = Set<String>()
+    private var expandedSections = Set<DeveloperCleanupSection>()
     private var errorDetails: [String] = []
 
     private let titleLabel = NSTextField(labelWithString: "")
@@ -25,11 +26,11 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
 
     init(cleanup: DeveloperCleanup = DeveloperCleanup()) {
         self.cleanup = cleanup
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 820, height: 590),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 920, height: 600),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable],
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.minSize = NSSize(width: 760, height: 520)
+        window.minSize = NSSize(width: 820, height: 520)
         window.backgroundColor = DockDesign.canvas
         super.init(window: window)
         window.delegate = self
@@ -75,7 +76,9 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
         progress.controlSize = .small
         progress.isDisplayedWhenStopped = false
 
-        for (identifier, width) in [("check", 48.0), ("path", 460.0), ("kind", 150.0), ("files", 72.0), ("size", 92.0)] {
+        // The five columns must fit the 740pt table viewport at the default window
+        // width; otherwise the size column and the Select header are clipped.
+        for (identifier, width) in [("check", 60.0), ("path", 330.0), ("kind", 165.0), ("files", 68.0), ("size", 88.0)] {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(identifier))
             column.width = width
             column.minWidth = identifier == "path" ? 260 : width
@@ -83,6 +86,7 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
             column.resizingMask = identifier == "path" ? [.autoresizingMask, .userResizingMask] : []
             table.addTableColumn(column)
         }
+        table.tableColumns[0].title = L10n.text("cleanup.columnSelect")
         table.dataSource = self
         table.delegate = self
         table.rowHeight = 38
@@ -129,7 +133,12 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
         statusRow.alignment = .centerY
         statusRow.spacing = 8
         statusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let header = DockDesign.card([titleLabel, subtitleLabel, statusRow, toolbar, excludedLabel], spacing: 10,
+        let legend = NSTextField(wrappingLabelWithString: L10n.text("developer.sectionLegend"))
+        legend.font = .systemFont(ofSize: 11)
+        legend.textColor = DockDesign.muted
+        legend.maximumNumberOfLines = 2
+        legend.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let header = DockDesign.card([titleLabel, subtitleLabel, legend, statusRow, toolbar, excludedLabel], spacing: 10,
                                      inset: NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16))
         let review = DockDesign.card([selectionLabel, preview], spacing: 10,
                                      inset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
@@ -167,7 +176,8 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
     private func updateUI() {
         let selected = items.filter { checked.contains($0.id) }
         let bytes = selected.reduce(Int64(0)) { DeveloperCleanup.adding($0, $1.bytes) }
-        selectionLabel.stringValue = selected.isEmpty ? L10n.text("developer.ready")
+        selectionLabel.stringValue = selected.isEmpty
+            ? L10n.text(items.isEmpty ? "developer.ready" : "developer.chooseCategory")
             : L10n.text("developer.selection", selected.count, Self.bytes(bytes))
         scanButton.isEnabled = !isWorking
         cancelButton.isEnabled = isWorking
@@ -200,6 +210,21 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
         updateUI()
     }
 
+    /// Starts the same read-only scan path in an isolated test without touching the desktop.
+    func beginScanForTests() { scan() }
+
+    /// Offscreen preview/test hook: inject an already built result without any filesystem access.
+    func installPreviewForTests(_ report: DeveloperCleanupScan) {
+        items = report.items
+        checked.removeAll()
+        expandedSections.removeAll()
+        statusLabel.stringValue = L10n.text("developer.scanResult", report.items.count,
+            Self.bytes(report.totalBytes), report.items.reduce(0) { $0 + $1.fileCount }, report.skippedCount)
+        updateUI()
+    }
+
+    func previewTableView() -> NSTableView { table }
+
     @objc private func scan() {
         guard !isWorking else { return }
         checked.removeAll()
@@ -218,6 +243,7 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
                 if result.truncated { message += " " + L10n.text("developer.truncated") }
                 if result.cancelled { message += " " + L10n.text("developer.cancelled") }
                 if !result.errors.isEmpty { message += " " + L10n.text("developer.errors", result.errors.count) }
+                expandedSections.removeAll()
                 statusLabel.stringValue = message
                 endWork()
             }
@@ -257,6 +283,19 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
 
     private var interactionGeneration = UUID()
 
+    private var displayedRows: [(section: DeveloperCleanupSection, item: DeveloperCleanupItem?)] {
+        var result: [(section: DeveloperCleanupSection, item: DeveloperCleanupItem?)] = []
+        for section in DeveloperCleanupSection.allCases {
+            let matching = items.filter { $0.kind.section == section }
+            guard !matching.isEmpty else { continue }
+            result.append((section, nil))
+            if expandedSections.contains(section) {
+                result.append(contentsOf: matching.map { (section, Optional($0)) })
+            }
+        }
+        return result
+    }
+
     private func delete(_ selected: [DeveloperCleanupItem]) {
         statusLabel.stringValue = L10n.text("developer.deleteRunning")
         let token = beginWork()
@@ -265,6 +304,7 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
             DispatchQueue.main.async { [self] in
                 items.removeAll()
                 checked.removeAll()
+                expandedSections.removeAll()
                 errorDetails = result.errors
                 var message = L10n.text("developer.deleteResult", result.deletedCount, Self.bytes(result.deletedBytes), result.skippedCount)
                 if result.cancelled { message += " " + L10n.text("developer.cancelled") }
@@ -281,11 +321,42 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
         statusLabel.stringValue = L10n.text("developer.cancelling")
     }
 
-    func numberOfRows(in tableView: NSTableView) -> Int { items.count }
+    func numberOfRows(in tableView: NSTableView) -> Int { displayedRows.count }
 
     func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-        guard items.indices.contains(row), let identifier = tableColumn?.identifier.rawValue else { return nil }
-        let item = items[row]
+        let rows = displayedRows
+        guard rows.indices.contains(row), let identifier = tableColumn?.identifier.rawValue else { return nil }
+        let (section, maybeItem) = rows[row]
+        if maybeItem == nil {
+            if identifier == "check" {
+                let button = NSButton(checkboxWithTitle: "", target: self, action: #selector(toggleCategory(_:)))
+                button.identifier = NSUserInterfaceItemIdentifier(section.rawValue)
+                let targets = items.filter { $0.kind.section == section }.map(\.id)
+                let selected = targets.filter { checked.contains($0) }.count
+                button.allowsMixedState = true
+                button.state = selected == targets.count ? .on : selected == 0 ? .off : .mixed
+                button.isEnabled = !isWorking
+                button.setAccessibilityLabel(L10n.text("developer.section.\(section.rawValue)"))
+                return button
+            }
+            if identifier == "path" {
+                let button = NSButton(title: (expandedSections.contains(section) ? "▾  " : "▸  ") + L10n.text("developer.section.\(section.rawValue)"), target: self, action: #selector(toggleSection(_:)))
+                button.tag = row
+                button.isBordered = false
+                button.alignment = .left
+                button.font = .systemFont(ofSize: 13, weight: .semibold)
+                return button
+            }
+            if identifier == "size" {
+                let size = items.filter { $0.kind.section == section }.reduce(Int64(0)) { DeveloperCleanup.adding($0, $1.bytes) }
+                let label = NSTextField(labelWithString: Self.bytes(size))
+                label.font = .systemFont(ofSize: 12, weight: .semibold)
+                label.alignment = .right
+                return label
+            }
+            return NSTextField(labelWithString: identifier == "check" ? "" : "—")
+        }
+        let item = maybeItem!
         if identifier == "check" {
             let button = NSButton(checkboxWithTitle: "", target: self, action: #selector(toggle(_:)))
             button.tag = row
@@ -306,9 +377,25 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
     }
 
     @objc private func toggle(_ sender: NSButton) {
-        guard !isWorking, items.indices.contains(sender.tag) else { return }
-        let item = items[sender.tag]
+        let rows = displayedRows
+        guard !isWorking, rows.indices.contains(sender.tag), let item = rows[sender.tag].item else { return }
         if checked.contains(item.id) { checked.remove(item.id) } else { checked.insert(item.id) }
+        updateUI()
+    }
+
+    @objc private func toggleCategory(_ sender: NSButton) {
+        guard !isWorking, let raw = sender.identifier?.rawValue,
+              let section = DeveloperCleanupSection(rawValue: raw) else { return }
+        let targets = items.filter { $0.kind.section == section }.map(\.id)
+        if targets.allSatisfy({ checked.contains($0) }) { checked.subtract(targets) } else { checked.formUnion(targets) }
+        updateUI()
+    }
+
+    @objc private func toggleSection(_ sender: NSButton) {
+        let rows = displayedRows
+        guard !isWorking, rows.indices.contains(sender.tag) else { return }
+        let section = rows[sender.tag].section
+        if expandedSections.contains(section) { expandedSections.remove(section) } else { expandedSections.insert(section) }
         updateUI()
     }
 }
