@@ -1,3 +1,14 @@
+## DockLock 1.3.4 — Cleaner, clearer cache categories
+
+Rebuildable cache cleanup no longer leads with every cache path. The main table now shows two plain-language groups: **Everyday caches** (system/package caches, browser caches, Xcode DerivedData) and **Developer tool caches** (npm, uv, pip, Gradle, Homebrew and other package-manager/build-tool caches).
+
+- Each row includes a category-wide checkbox and total size. Select a category to choose all its scanned cache roots; partial selections show a mixed state.
+- Expand the disclosure triangle only when you want to inspect exact locations, kind, file count and size. You can select a category without expanding it.
+- Opening the window, previewing, expanding or selecting never deletes anything. Deletion still requires the confirmation dialog, with Cancel as the default and an explicit irreversible-action checkbox.
+- The allowlist, exclusions (Trash, Xcode Archives, DeviceSupport, simulator devices, Documents, Git history, Containers and personal app data) and per-root identity checks are unchanged. See the [disk cleanup guide](https://github.com/paarai/docklock/blob/main/docs/disk-cleanup.md).
+
+---
+
 ## DockLock 1.3.3 — Developer cache cleanup
 
 New **Developer caches (rebuildable)**: open it from the menu or Control Center, preview first, then explicitly confirm permanent deletion of package-manager caches, browser/system caches and Xcode DerivedData. Trash, Xcode Archives, DeviceSupport, simulator devices, Documents, Git history, Containers and personal app data stay excluded. Cancel is the default, an irreversible-action checkbox is required, and no scheduled task is installed. See the [disk cleanup guide](https://github.com/paarai/docklock/blob/main/docs/disk-cleanup.md).

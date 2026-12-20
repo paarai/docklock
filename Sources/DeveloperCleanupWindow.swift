@@ -23,6 +23,7 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
     private let deleteButton = NSButton()
     private let cancelButton = NSButton()
     private let emptyLabel = NSTextField(labelWithString: "")
+    private let legendLabel = NSTextField(wrappingLabelWithString: "")
 
     init(cleanup: DeveloperCleanup = DeveloperCleanup()) {
         self.cleanup = cleanup
@@ -76,9 +77,8 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
         progress.controlSize = .small
         progress.isDisplayedWhenStopped = false
 
-        // The five columns must fit the 740pt table viewport at the default window
-        // width; otherwise the size column and the Select header are clipped.
-        for (identifier, width) in [("check", 60.0), ("path", 330.0), ("kind", 165.0), ("files", 68.0), ("size", 88.0)] {
+        // The primary view shows categories and size, not filesystem terminology.
+        for (identifier, width) in [("check", 60.0), ("path", 540.0), ("size", 100.0)] {
             let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(identifier))
             column.width = width
             column.minWidth = identifier == "path" ? 260 : width
@@ -89,8 +89,9 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
         table.tableColumns[0].title = L10n.text("cleanup.columnSelect")
         table.dataSource = self
         table.delegate = self
-        table.rowHeight = 38
-        table.usesAlternatingRowBackgroundColors = true
+        table.rowHeight = 56
+        table.usesAlternatingRowBackgroundColors = false
+        table.headerView = nil
         table.allowsMultipleSelection = false
         table.columnAutoresizingStyle = .noColumnAutoresizing
         table.setAccessibilityLabel(L10n.text("developer.title"))
@@ -133,12 +134,11 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
         statusRow.alignment = .centerY
         statusRow.spacing = 8
         statusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let legend = NSTextField(wrappingLabelWithString: L10n.text("developer.sectionLegend"))
-        legend.font = .systemFont(ofSize: 11)
-        legend.textColor = DockDesign.muted
-        legend.maximumNumberOfLines = 2
-        legend.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        let header = DockDesign.card([titleLabel, subtitleLabel, legend, statusRow, toolbar, excludedLabel], spacing: 10,
+        legendLabel.font = .systemFont(ofSize: 11)
+        legendLabel.textColor = DockDesign.muted
+        legendLabel.maximumNumberOfLines = 2
+        legendLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        let header = DockDesign.card([titleLabel, subtitleLabel, legendLabel, statusRow, toolbar, excludedLabel], spacing: 10,
                                      inset: NSEdgeInsets(top: 16, left: 16, bottom: 16, right: 16))
         let review = DockDesign.card([selectionLabel, preview], spacing: 10,
                                      inset: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
@@ -162,6 +162,8 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
         titleLabel.stringValue = L10n.text("developer.title")
         subtitleLabel.stringValue = L10n.text("developer.subtitle")
         excludedLabel.stringValue = L10n.text("developer.excluded")
+        legendLabel.stringValue = L10n.text("developer.sectionLegend")
+        table.setAccessibilityLabel(L10n.text("developer.title"))
         scanButton.title = isWorking ? L10n.text("developer.scanning") : L10n.text("developer.scan")
         deleteButton.title = L10n.text("developer.delete")
         cancelButton.title = L10n.text("developer.cancel")
@@ -254,7 +256,7 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
         let bytes = selected.reduce(Int64(0)) { DeveloperCleanup.adding($0, $1.bytes) }
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = L10n.text("developer.confirmTitle", selected.count, Self.bytes(bytes))
+        alert.messageText = L10n.text("developer.confirmTitle", Self.bytes(bytes))
         alert.informativeText = L10n.text("developer.confirmBody")
         alert.addButton(withTitle: L10n.text("developer.cancel"))
         alert.addButton(withTitle: L10n.text("developer.delete"))
@@ -345,7 +347,16 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
                 button.isBordered = false
                 button.alignment = .left
                 button.font = .systemFont(ofSize: 13, weight: .semibold)
-                return button
+                button.toolTip = L10n.text("developer.sectionHint")
+                let description = NSTextField(labelWithString: L10n.text("developer.sectionDescription.\(section.rawValue)"))
+                description.font = .systemFont(ofSize: 11)
+                description.textColor = DockDesign.muted
+                description.lineBreakMode = .byTruncatingTail
+                let stack = NSStackView(views: [button, description])
+                stack.orientation = .vertical
+                stack.alignment = .leading
+                stack.spacing = 2
+                return stack
             }
             if identifier == "size" {
                 let size = items.filter { $0.kind.section == section }.reduce(Int64(0)) { DeveloperCleanup.adding($0, $1.bytes) }
@@ -365,7 +376,7 @@ final class DeveloperCleanupWindowController: NSWindowController, NSWindowDelega
             button.setAccessibilityLabel(item.relativePath)
             return button
         }
-        let label = NSTextField(labelWithString: identifier == "path" ? item.relativePath
+        let label = NSTextField(labelWithString: identifier == "path" ? "    " + item.relativePath
                                    : identifier == "kind" ? L10n.text("developer.kind.\(item.kind.rawValue)")
                                    : identifier == "files" ? String(item.fileCount)
                                    : Self.bytes(item.bytes))

@@ -111,7 +111,7 @@ class WebsiteContractTests(unittest.TestCase):
         path = self.site / "index.html"
         text = path.read_text()
         self.assertGreaterEqual(text.count(seo.DOWNLOAD), 1)
-        text = text.replace(seo.DOWNLOAD, seo.DOWNLOAD.replace("1.3.3", "1.3.1"), 1)
+        text = text.replace(seo.DOWNLOAD, seo.DOWNLOAD.replace("1.3.4", "1.3.1"), 1)
         path.write_text(text)
         self.rejected(seo.WebsiteSEOTests, "test_application_version_download_and_free_offer")
 

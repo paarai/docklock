@@ -5,6 +5,9 @@ import Darwin
 struct DeveloperCleanupTests {
     static func main() throws {
         setbuf(stdout, nil)
+        let requestedLanguage = CommandLine.arguments.contains("--english") ? "en" : "zh-Hans"
+        UserDefaults.standard.setVolatileDomain(["appLanguage": requestedLanguage], forName: UserDefaults.argumentDomain)
+        precondition(L10n.text("developer.title") != "developer.title", "Test bundle must include real localizations")
         let manager = FileManager.default
         let requested = manager.temporaryDirectory.appendingPathComponent("docklock-dev-cleanup-\(UUID().uuidString)", isDirectory: true)
         try manager.createDirectory(at: requested, withIntermediateDirectories: true)
@@ -61,8 +64,10 @@ struct DeveloperCleanupTests {
         while !scanButton.isEnabled && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.01)) }
         let afterScan = views.compactMap { $0 as? NSTableView }.first!
         precondition(afterScan.numberOfRows == 2, "Main scan result must show exactly two broad categories, got \(afterScan.numberOfRows)")
-        let sectionButton = controller.tableView(afterScan, viewFor: afterScan.tableColumns[1], row: 0) as! NSButton
-        precondition(sectionButton.title.contains(L10n.text("developer.section.ordinary")) || sectionButton.title.contains(L10n.text("developer.section.developerTools")))
+        let categoryView = controller.tableView(afterScan, viewFor: afterScan.tableColumns[1], row: 0)!
+        let sectionButton = Self.views(categoryView).compactMap { $0 as? NSButton }.first!
+        precondition(sectionButton.title.contains(L10n.text("developer.section.ordinary")))
+        precondition(DeveloperCleanupKind.xcode.section == .ordinary && DeveloperCleanupKind.tools.section == .developerTools)
         let categoryCheck = controller.tableView(afterScan, viewFor: afterScan.tableColumns[0], row: 0) as? NSButton
         precondition(categoryCheck != nil, "Ordinary cache class needs its own checkbox")
         categoryCheck!.performClick(nil)
@@ -77,6 +82,21 @@ struct DeveloperCleanupTests {
         // Expand to reveal paths; the detail remains available for curious users.
         sectionButton.performClick(nil)
         precondition(afterScan.numberOfRows > 2, "Expanding a category must reveal its cache locations")
+        let firstItem = controller.tableView(afterScan, viewFor: afterScan.tableColumns[0], row: 1) as! NSButton
+        firstItem.performClick(nil)
+        let mixedCategory = controller.tableView(afterScan, viewFor: afterScan.tableColumns[0], row: 0) as! NSButton
+        precondition(mixedCategory.state == .mixed)
+        mixedCategory.performClick(nil)
+        precondition((controller.tableView(afterScan, viewFor: afterScan.tableColumns[0], row: 0) as! NSButton).state == .on)
+        sectionButton.performClick(nil)
+        precondition(afterScan.numberOfRows == 2 && deleteButton.isEnabled, "Collapse must preserve selection")
+        let toolCategory = controller.tableView(afterScan, viewFor: afterScan.tableColumns[0], row: 1) as! NSButton
+        toolCategory.performClick(nil)
+        precondition(toolCategory.identifier?.rawValue == "developerTools")
+        (controller.tableView(afterScan, viewFor: afterScan.tableColumns[0], row: 0) as! NSButton).performClick(nil)
+        precondition(deleteButton.isEnabled, "Clearing ordinary caches must preserve selected developer tools")
+        (controller.tableView(afterScan, viewFor: afterScan.tableColumns[0], row: 1) as! NSButton).performClick(nil)
+        precondition(!deleteButton.isEnabled)
         // The default-width table must keep every column inside the visible viewport.
         afterScan.layoutSubtreeIfNeeded()
         let viewport = afterScan.enclosingScrollView!.contentView.bounds
@@ -89,9 +109,54 @@ struct DeveloperCleanupTests {
         print("PASS developer-window/category-focused-table-class-selection-and-disclosure")
         let selected = Array(scan.items.prefix(2))
         let alert = controller.confirmationAlert(for: selected)
+        let expectedBytes = selected.reduce(Int64(0)) { DeveloperCleanup.adding($0, $1.bytes) }
+        let formattedBytes = ByteCountFormatter.string(fromByteCount: expectedBytes, countStyle: .file)
+        precondition(alert.messageText.contains(formattedBytes), "Confirmation must show selected bytes with real localized resources")
         precondition(alert.buttons.count == 2 && alert.buttons[0].title == L10n.text("developer.cancel") && alert.buttons[0].keyEquivalent == "\r")
         precondition(alert.buttons[1].keyEquivalent.isEmpty && (alert.accessoryView as? NSButton)?.state == .off)
         print("PASS developer-confirm/default-cancel-and-confidence-unchecked")
+        for language in ["en", "zh-Hans", "en", requestedLanguage] {
+            UserDefaults.standard.setVolatileDomain(["appLanguage": language], forName: UserDefaults.argumentDomain)
+            controller.refreshLocalization()
+            precondition(controller.window?.title == L10n.text("developer.title"))
+            precondition(Self.views(controller.window!.contentView!).compactMap { $0 as? NSTextField }.contains { $0.stringValue == L10n.text("developer.sectionLegend") })
+            precondition(controller.confirmationAlert(for: selected).messageText.contains(formattedBytes))
+        }
+        if CommandLine.arguments.contains("--render") {
+            let mockItems = scan.items.enumerated().map { index, item in
+                DeveloperCleanupItem(id: item.id, relativePath: item.relativePath, url: item.url, kind: item.kind,
+                    bytes: Int64(index + 1) * 512 * 1024 * 1024, fileCount: (index + 1) * 420, isRoot: true)
+            }
+            controller.installPreviewForTests(DeveloperCleanupScan(items: mockItems, skippedCount: 0, truncated: false, cancelled: false))
+            controller.window?.appearance = NSAppearance(named: CommandLine.arguments.contains("--light") ? .aqua : .darkAqua)
+            let theme = CommandLine.arguments.contains("--light") ? "light" : "dark"
+            func render(_ state: String) throws {
+                let view = controller.window!.contentView!
+                view.layoutSubtreeIfNeeded()
+                let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds)!
+                view.cacheDisplay(in: view.bounds, to: bitmap)
+                let composite = NSImage(size: view.bounds.size)
+                composite.lockFocus()
+                controller.window!.effectiveAppearance.performAsCurrentDrawingAppearance {
+                    DockDesign.canvas.setFill()
+                    view.bounds.fill()
+                }
+                let rendered = NSImage(size: view.bounds.size)
+                rendered.addRepresentation(bitmap)
+                rendered.draw(in: view.bounds, from: .zero, operation: .sourceOver, fraction: 1)
+                composite.unlockFocus()
+                let finalBitmap = NSBitmapImageRep(data: composite.tiffRepresentation!)!
+                try finalBitmap.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "build/ui-preview/cache-categories-\(requestedLanguage)-\(theme)\(state).png"))
+            }
+            try render("")
+            let previewTable = controller.previewTableView()
+            (controller.tableView(previewTable, viewFor: previewTable.tableColumns[0], row: 0) as! NSButton).performClick(nil)
+            try render("-selected")
+            let category = controller.tableView(previewTable, viewFor: previewTable.tableColumns[1], row: 0)!
+            Self.views(category).compactMap { $0 as? NSButton }.first!.performClick(nil)
+            try render("-expanded")
+            print("PASS developer-window/offscreen-render-mock-data-only")
+        }
         // Deleting an unscanned item must be refused; selected scanned roots must be checked, not forged.
         let forgedResult = engine.delete([forged], cancellation: token)
         precondition(forgedResult.deletedCount == 0 && manager.fileExists(atPath: home.appendingPathComponent("Documents/thesis.tex").path))

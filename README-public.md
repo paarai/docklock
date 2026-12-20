@@ -6,7 +6,7 @@
 
 **官网：** https://docklock.greencat.cc
 
-**下载：** [DMG 安装镜像（Apple Silicon）](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.dmg) · [ZIP 备用下载](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.zip)
+**下载：** [DMG 安装镜像（Apple Silicon）](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.4.dmg) · [ZIP 备用下载](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.4.zip)
 
 **English website:** https://docklock.greencat.cc/en/
 
@@ -24,7 +24,7 @@
 2. 从应用程序启动，从菜单栏选择“锁定到”及目标显示器。
 3. 副屏边缘保护及自动挪动 Dock 需要辅助功能权限；如有提示，请在系统设置 → 隐私与安全性 → 辅助功能中授权。
 
-v1.2.1 正式包已完成 Developer ID 签名、Hardened Runtime、Apple 公证和票据装订，解压后的应用已通过 Gatekeeper 验证。无需关闭系统安全功能。
+v1.3.4 正式包已完成 Developer ID 签名、Hardened Runtime、Apple 公证和票据装订，解压后的应用已通过 Gatekeeper 验证。无需关闭系统安全功能。
 
 当前提供 **Apple Silicon（arm64）** 下载。编译最低目标为 macOS 13.0；这不代表所有 macOS 13+ 系统或硬件均已实测兼容。
 
@@ -52,11 +52,13 @@ v1.2.1 正式包已完成 Developer ID 签名、Hardened Runtime、Apple 公证�
 
 ## 从源码构建
 
-### v1.3.0 开发版磁盘清理（不在稳定版 v1.2.1 下载中）
+### 磁盘清理（v1.3.4 正式版包含）
 
-当前开发源码新增 **磁盘清理…** 菜单，预览至少 30 天未修改、未访问的普通用户缓存和旧日志。默认不勾选；选中文件需再次确认，默认取消。移动前重新核对文件，移入废纸篓中的 DockLock 恢复目录，保留相对路径和 JSON 清单。请先关闭相关应用并检查文件。
+菜单提供 **磁盘清理…**（可恢复的文件清理）和 **开发者缓存（可重建）**。常规清理预览至少 30 天未修改、未访问的普通用户缓存和旧日志。默认不勾选；选中文件需再次确认，默认取消。移动前重新核对文件，移入废纸篓中的 DockLock 恢复目录，保留相对路径和 JSON 清单。请先关闭相关应用并检查文件。
 
 不扫描文档、下载、应用数据、系统目录、程序包、链接或其他用户文件；不永久删除、不清空废纸篓、不使用管理员权限。移入废纸篓不直接释放空间，检查其全部内容后由你在 Finder 手动清空。文件大小不保证实际可释放容量。自动测试只使用隔离临时目录，不处理真实缓存或废纸篓；现有稳定下载不变。
+
+旧版本说明：v1.3.4 之前，磁盘清理和可重建缓存属于开发功能；当前 v1.3.4 正式下载已包含分类后的可重建缓存清理。
 
 需要 Xcode Command Line Tools。默认构建本机架构：
 

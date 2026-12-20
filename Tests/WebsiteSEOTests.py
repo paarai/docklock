@@ -29,7 +29,7 @@ DOWNLOAD = (
     "https://github.com/paarai/docklock/releases/download/v"
     + VERSION + "/DockLock-" + VERSION + ".dmg"
 )
-PREVIEW_VERSION = "1.3.3"
+PREVIEW_VERSION = "1.3.4"
 PREVIEW_BASE = "https://github.com/paarai/docklock/releases/"
 PREVIEW_DOWNLOAD = PREVIEW_BASE + "download/v" + PREVIEW_VERSION + "/DockLock-" + PREVIEW_VERSION + ".dmg"
 ALTERNATES = {"zh-CN": ROOT_URL, "en": ROOT_URL + "en/", "x-default": ROOT_URL}

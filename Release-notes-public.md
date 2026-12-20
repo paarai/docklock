@@ -1,3 +1,14 @@
+## DockLock 1.3.4 — 缓存的分类清理
+
+可重建缓存的清理界面不再逐目录平铺，主表先只显示两个大类：**普通缓存**（系统/包缓存、浏览器缓存、Xcode DerivedData）和**开发工具缓存**（npm、uv、pip、Gradle、Homebrew 等包管理与构建工具缓存）。
+
+- 每类显示当前总大小与分类复选框，勾选即可整体选择该分类下的缓存根目录；部分选择显示混合态。
+- 点三角才展开具体缓存位置、类型、文件数和大小；不展开也能按大类选择。
+- 打开窗口、预览、展开与选择都不会自动删除；删除仍需确认框默认取消并主动勾选不可恢复提示。
+- 白名单、排除项（废纸篓、Xcode Archives、DeviceSupport、模拟器设备、文稿、Git 历史、Containers、个人应用数据）和逐根目录身份校验保持不变。详见 [磁盘清理说明](https://github.com/paarai/docklock/blob/main/docs/disk-cleanup.md)。
+
+---
+
 ## DockLock 1.3.3 — 开发者缓存清理
 
 新增“开发者缓存（可重建）”：从菜单或控制中心打开，先预览，再显式确认后永久删除包管理器缓存、浏览器/系统缓存和 Xcode DerivedData。保留废纸篓、Xcode Archives、DeviceSupport、模拟器设备、文稿、Git 历史、Containers 和个人应用数据。确认默认取消，且必须勾选不可恢复提示；不自动安装定时任务。详细边界见 [磁盘清理说明](https://github.com/paarai/docklock/blob/main/docs/disk-cleanup.md)。

@@ -6,7 +6,7 @@
 
 DockLock is a lightweight menu-bar utility for multi-display workspaces and long-running, screen-driven AI agent tasks.
 
-[Website](https://docklock.greencat.cc/en/) · [中文官网](https://docklock.greencat.cc/) · [Download DMG — v1.2.1](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.dmg) · [ZIP alternative](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.2.1.zip)
+[Website](https://docklock.greencat.cc/en/) · [中文官网](https://docklock.greencat.cc/) · [Download DMG — v1.3.4](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.4.dmg) · [ZIP alternative](https://github.com/paarai/docklock/releases/latest/download/DockLock-1.3.4.zip)
 
 ## Features
 
@@ -17,7 +17,7 @@ DockLock is a lightweight menu-bar utility for multi-display workspaces and long
 
 ## Install
 
-1. Download and open **DockLock-1.2.1.dmg**.
+1. Download and open **DockLock-1.3.4.dmg**.
 2. Drag **DockLock.app** onto the **Applications** shortcut, then eject the disk image.
 3. Open DockLock from Applications and select your display from the menu-bar menu.
 4. Grant Accessibility access if prompted for secondary-display protection or automatic Dock relocation.
@@ -48,11 +48,13 @@ This is a **direct-download Mac app, not a Mac App Store app**. Apple notarizati
 
 ## Build from source
 
-### v1.3.0 development disk cleanup (not in the stable v1.2.1 download)
+### Disk cleanup (included in v1.3.4)
 
-The current development source adds **Disk Cleanup…** to the menu. It previews ordinary user cache files and old logs not modified or accessed for at least 30 days. Nothing is preselected; moving checked files requires confirmation with Cancel as the default. Files are revalidated before moving to a DockLock recovery folder in Trash with relative paths and a JSON manifest. Close related apps and review the files first.
+The menu offers **Disk Cleanup…** and **Developer caches (rebuildable)**. Regular cleanup previews ordinary user cache files and old logs not modified or accessed for at least 30 days. Nothing is preselected; moving checked files requires confirmation with Cancel as the default. Files are revalidated before moving to a DockLock recovery folder in Trash with relative paths and a JSON manifest. Close related apps and review the files first.
 
 It does not scan Documents, Downloads, app data, system folders, packages, links or other users' files, and never permanently deletes files, empties Trash or requests administrator access. Moving to Trash does not free space until you manually empty it in Finder after reviewing all its contents. File sizes do not guarantee reclaimable space. Automated tests use temporary fixtures only, not your actual caches or Trash. Existing stable downloads remain unchanged.
+
+Earlier releases treated disk cleanup and rebuildable caches as development features; the current v1.3.4 download includes the categorized rebuildable-cache cleanup.
 
 Install Xcode Command Line Tools, then run:
 
